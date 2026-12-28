@@ -13,7 +13,8 @@ App Android de uso pessoal que baixa vídeos por link, converte vídeos em MP3 e
 
 - Baixa vídeos por link, também pelo menu Compartilhar
 - Aceita vários links de uma vez e avisa quando um vídeo já foi baixado
-- Baixa só o áudio, em MP3
+- Baixa só o áudio, em MP3, até de link de som do TikTok
+- Leva as figurinhas do mascote para o WhatsApp
 - Converte em MP3 vídeos e áudios do celular, inclusive os do WhatsApp
 - Corta um trecho de vídeo ou áudio, vendo antes
 - Comprime vídeos em três níveis e mostra o tamanho antes e depois

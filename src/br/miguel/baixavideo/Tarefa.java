@@ -8,7 +8,9 @@ final class Tarefa {
     final int id, tipo;
     /** Trecho do corte, em segundos. */
     final double ini, fim;
-    final String url, qualidade;
+    final String url;
+    /** Um link de som vira sempre "mp3", mesmo com Video escolhido. */
+    volatile String qualidade;
     /** Preenchido quando a tarefa usa um arquivo do celular. */
     final Uri origem;
     /** Id do arquivo no banco, quando o pedido saiu do historico; senao 0. */

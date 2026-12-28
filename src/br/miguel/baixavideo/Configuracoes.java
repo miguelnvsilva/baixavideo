@@ -8,13 +8,13 @@ import java.util.Date;
 import java.util.Locale;
 import android.app.AlertDialog;
 import android.content.*;
-import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.*;
 import android.view.View;
 import android.widget.*;
 
 public class Configuracoes extends Base {
+    private LinearLayout par;
     private static final int SALVAR = 1, ABRIR = 2;
     /** Formulario do app; o fim preenche a pergunta "Versao do app". */
     private static final String SUGESTOES = "https://docs.google.com/forms/d/e/1FAIpQLSfQUqH5Mz32BFoB2qKBJqwVsSvSNYtPaXTBmRUka3HL8nXCQg/viewform?usp=pp_url&entry.1414314873=";
@@ -22,7 +22,7 @@ public class Configuracoes extends Base {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         cabecalho("Configurações");
-        final TextView tema = linha("Tema", TEMAS[prefs.getInt("tema", 0)]);
+        final TextView tema = linha(R.drawable.contraste, 2, "Tema", TEMAS[prefs.getInt("tema", 0)]);
         clique(tema, new Runnable() {
             @Override public void run() {
                 escolher("Tema", TEMAS, prefs.getInt("tema", 0), new Escolha() {
@@ -34,7 +34,7 @@ public class Configuracoes extends Base {
                 });
             }
         });
-        final TextView qual = linha("Qualidade padrão", Comando.NOMES[qualidade()]);
+        final TextView qual = linha(R.drawable.hq, 3, "Qualidade", Comando.NOMES[qualidade()]);
         clique(qual, new Runnable() {
             @Override public void run() {
                 escolher("Qualidade padrão", Comando.NOMES, qualidade(), new Escolha() {
@@ -42,11 +42,11 @@ public class Configuracoes extends Base {
                 });
             }
         });
-        final String[] modos = {"Sozinho, no Wi-Fi", "Só quando eu mandar"};
-        final TextView atualizar = linha("Atualizar o app", modos[Atualizador.sozinho(this) ? 0 : 1]);
+        final String[] modos = {"Sozinha, no Wi-Fi", "Só quando eu mandar"};
+        final TextView atualizar = linha(R.drawable.renovar, 4, "Atualização", modos[Atualizador.sozinho(this) ? 0 : 1]);
         clique(atualizar, new Runnable() {
             @Override public void run() {
-                escolher("Atualizar o app", modos, Atualizador.sozinho(Configuracoes.this) ? 0 : 1, new Escolha() {
+                escolher("Atualização do app", modos, Atualizador.sozinho(Configuracoes.this) ? 0 : 1, new Escolha() {
                     @Override public void feita(int i) {
                         prefs.edit().putBoolean("sozinho", i == 0).apply();
                         Atualizador.agendar(Configuracoes.this);
@@ -55,7 +55,19 @@ public class Configuracoes extends Base {
                 });
             }
         });
-        final TextView mascote = linha("Play, o mascote", Mascote.ligado(this) ? "Aparecendo" : "Escondido");
+        final TextView motor = linha(R.drawable.chave, 1, "Atualizar motor", "Se um site parar");
+        clique(motor, new Runnable() { @Override public void run() { atualizarMotor(motor); } });
+        clique(linha(R.drawable.salvar, 3, "Fazer backup", "Salva num arquivo"), new Runnable() {
+            @Override public void run() {
+                String dia = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+                pedirArquivo(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/octet-stream")
+                        .putExtra(Intent.EXTRA_TITLE, "baixavideo-" + dia + ".backup"), SALVAR);
+            }
+        });
+        clique(linha(R.drawable.restaurar, 1, "Restaurar", "Volta um backup"), new Runnable() {
+            @Override public void run() { pedirArquivo(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*"), ABRIR); }
+        });
+        final TextView mascote = linha(R.drawable.pata, 2, "Play, o gato", Mascote.ligado(this) ? "Aparecendo" : "Escondido");
         clique(mascote, new Runnable() {
             @Override public void run() {
                 boolean agora = !Mascote.ligado(Configuracoes.this);
@@ -63,22 +75,10 @@ public class Configuracoes extends Base {
                 mascote.setText(agora ? "Aparecendo" : "Escondido");
             }
         });
-        final TextView motor = linha("Atualizar motor", "Use se um site parar de baixar");
-        clique(motor, new Runnable() { @Override public void run() { atualizarMotor(motor); } });
-        clique(linha("Fazer backup", "Salva histórico, tags e estatísticas num arquivo"), new Runnable() {
-            @Override public void run() {
-                String dia = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
-                pedirArquivo(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/octet-stream")
-                        .putExtra(Intent.EXTRA_TITLE, "baixavideo-" + dia + ".backup"), SALVAR);
-            }
-        });
-        clique(linha("Restaurar backup", "Troca o histórico atual pelo do arquivo"), new Runnable() {
-            @Override public void run() { pedirArquivo(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*"), ABRIR); }
-        });
-        clique(linha("Mandar sugestão", "Ideia, problema ou elogio. Não precisa se identificar"), new Runnable() {
+        clique(linha(R.drawable.conversa, 2, "Sugestão", "Manda sua ideia"), new Runnable() {
             @Override public void run() { abrir(new Intent(Intent.ACTION_VIEW, Uri.parse(SUGESTOES + Uri.encode(Atualizador.instalada(Configuracoes.this))))); }
         });
-        clique(linha("Código do projeto", "github.com/" + Atualizador.REPO), new Runnable() {
+        clique(linha(R.drawable.codigo, 2, "Código do projeto", "github.com/" + Atualizador.REPO), new Runnable() {
             @Override public void run() { abrir(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/" + Atualizador.REPO))); }
         });
         col.addView(texto("BaixaVideo " + Atualizador.instalada(this), 14, R.color.suave), margem(24));
@@ -136,20 +136,22 @@ public class Configuracoes extends Base {
         ((View) valor.getParent()).setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { r.run(); } });
     }
 
-    /** Devolve o texto do valor, que fica embaixo do titulo. */
-    private TextView linha(String titulo, String valor) {
-        LinearLayout l = new LinearLayout(this);
-        l.setOrientation(LinearLayout.VERTICAL);
-        l.setPadding(dp(16), dp(14), dp(16), dp(14));
-        l.setBackground(toque(fundo(R.color.cartao, R.color.linha)));
-        l.setFocusable(true);
-        TextView t = texto(titulo, 16, R.color.texto);
-        t.setTypeface(Typeface.DEFAULT_BOLD);
-        l.addView(t);
-        TextView v = texto(valor, 14, R.color.suave);
-        l.addView(v);
-        col.addView(l, margem(12));
-        return v;
+    /** Quadrados de dois em dois, como no inicio. Devolve o texto de baixo, que mostra o valor atual. */
+    private TextView linha(int icone, int borda, String titulo, String valor) {
+        LinearLayout b = bloco(icone, borda, titulo, valor, false);
+        b.setPadding(dp(14), dp(12), dp(10), dp(12));
+        b.setMinimumHeight(dp(108));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1);
+        if (par == null) {
+            par = new LinearLayout(this);
+            par.addView(b, p);
+            col.addView(par, margem(12));
+        } else {
+            p.leftMargin = dp(12);
+            par.addView(b, p);
+            par = null;
+        }
+        return (TextView) b.getChildAt(2);
     }
 
     private void atualizarMotor(final TextView v) {

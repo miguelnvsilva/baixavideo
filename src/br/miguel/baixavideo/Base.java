@@ -12,6 +12,7 @@ import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.os.*;
 import android.text.TextUtils;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
 import java.util.Locale;
@@ -170,6 +171,27 @@ abstract class Base extends Activity {
         b.setMinimumWidth(0);
         b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { r.run(); } });
         onde.addView(b, new LinearLayout.LayoutParams(-2, dp(48)));
+    }
+
+    /** Quadrado com desenho, titulo e, embaixo, um texto (terceiro filho). borda: margem do desenho, em 24 avos. */
+    LinearLayout bloco(int icone, int borda, String titulo, String sub, boolean cheio) {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setGravity(Gravity.BOTTOM);
+        l.setPadding(dp(16), dp(14), dp(16), dp(14));
+        l.setBackground(toque(cheio ? fundo(R.color.destaque, R.color.destaque) : fundo(R.color.cartao, R.color.linha)));
+        ImageView i = new ImageView(this);
+        i.setImageResource(icone);
+        i.setTranslationX(-dp(28) * borda / 24f); // tira a margem do desenho, para alinhar com o texto
+        i.setColorFilter(getColor(cheio ? R.color.sobre : R.color.texto));
+        l.addView(i, new LinearLayout.LayoutParams(dp(28), dp(28)));
+        TextView t = texto(titulo, cheio ? 20 : 16, cheio ? R.color.sobre : R.color.texto);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        l.addView(t, margem(8));
+        if (sub != null) l.addView(texto(sub, 14, cheio ? R.color.sobre : R.color.suave));
+        l.setClickable(true);
+        l.setFocusable(true);
+        return l;
     }
 
     LinearLayout cartao() {

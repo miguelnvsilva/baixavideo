@@ -18,7 +18,7 @@ final class Mascote extends LinearLayout {
             TRISTE = R.drawable.play_triste, REI = R.drawable.play_rei;
     private static final String[] FALAS = {"Miau!", "Oi, eu sou o Play.", "Cola um link aí, parça.", "Carinho eu aceito. Link também.",
             "Já mediu suas ações hoje?", "Sabia que eu trabalho por sachê?", "Tô de olho nesses downloads.", "Aceito doação em sachê.",
-            "Tem uma ideia? Vai em Configurações e me conta!"};
+            "Tem uma ideia? Vai em Configurações, Sugestão!"};
     private final Base tela;
     private final ImageView gato;
     private final TextView balao;

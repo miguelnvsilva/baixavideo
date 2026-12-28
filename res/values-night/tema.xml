@@ -8,4 +8,10 @@
 <item name="android:windowBackground">@color/fundo</item><item name="android:colorAccent">@color/destaque</item>
 <item name="android:statusBarColor">@color/fundo</item><item name="android:navigationBarColor">#000000</item>
 <item name="android:windowLightStatusBar">false</item>
+<item name="android:alertDialogTheme">@style/Dialogo</item>
+</style>
+<style name="Dialogo" parent="@android:style/Theme.Material.Dialog.Alert">
+<item name="android:windowBackground">@drawable/dialogo</item><item name="android:colorAccent">@color/destaque</item>
+<item name="android:textColorPrimary">@color/texto</item><item name="android:windowTitleStyle">@style/DialogoTitulo</item>
+<item name="android:buttonBarButtonStyle">@style/DialogoBotao</item>
 </style></resources>

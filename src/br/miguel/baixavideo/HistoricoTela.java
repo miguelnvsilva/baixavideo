@@ -67,18 +67,36 @@ public class HistoricoTela extends Base {
     @Override protected void onResume() { super.onResume(); carregar(); }
 
     private void limpar() {
-        new AlertDialog.Builder(this).setTitle("Limpar histórico")
-                .setMessage("Só a lista: limpa esta tela e mantém as estatísticas.\n\nApagar tudo: remove lista, tags e estatísticas. Não pode ser desfeito.\n\nOs vídeos continuam no celular.")
-                .setPositiveButton("Só a lista", new DialogInterface.OnClickListener() {
-                    @Override public void onClick(DialogInterface d, int w) { Historico.de(HistoricoTela.this).ocultar(0); carregar(); }
-                }).setNeutralButton("Apagar tudo", new DialogInterface.OnClickListener() {
-                    @Override public void onClick(DialogInterface d, int w) {
-                        new AlertDialog.Builder(HistoricoTela.this).setTitle("Apagar tudo?").setMessage("Esta ação não pode ser desfeita.")
-                                .setPositiveButton("Apagar", new DialogInterface.OnClickListener() {
-                                    @Override public void onClick(DialogInterface x, int y) { Historico.de(HistoricoTela.this).limpar(); carregar(); }
-                                }).setNegativeButton("Cancelar", null).show();
-                    }
-                }).setNegativeButton("Cancelar", null).show();
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setPadding(dp(20), dp(4), dp(20), 0);
+        final AlertDialog d = new AlertDialog.Builder(this).setTitle("Limpar histórico").setView(l).setNegativeButton("Cancelar", null).create();
+        opcao(l, d, "Só a lista", "Limpa esta tela e mantém as estatísticas.", R.color.texto, new Runnable() {
+            @Override public void run() { Historico.de(HistoricoTela.this).ocultar(0); carregar(); }
+        });
+        opcao(l, d, "Apagar tudo", "Remove lista, tags e estatísticas. Não pode ser desfeito.", R.color.erro, new Runnable() {
+            @Override public void run() {
+                new AlertDialog.Builder(HistoricoTela.this).setTitle("Apagar tudo?").setMessage("Esta ação não pode ser desfeita.")
+                        .setPositiveButton("Apagar", new DialogInterface.OnClickListener() {
+                            @Override public void onClick(DialogInterface x, int y) { Historico.de(HistoricoTela.this).limpar(); carregar(); }
+                        }).setNegativeButton("Cancelar", null).show();
+            }
+        });
+        l.addView(texto("Os vídeos continuam no celular.", 14, R.color.suave), margem(12));
+        d.show();
+    }
+
+    private void opcao(LinearLayout onde, final AlertDialog d, String titulo, String sub, int cor, final Runnable r) {
+        LinearLayout c = cartao();
+        c.setPadding(dp(16), dp(12), dp(16), dp(12));
+        c.setBackground(toque(fundo(R.color.fundo, R.color.linha)));
+        TextView t = tituloCartao(titulo);
+        t.setTextColor(getColor(cor));
+        c.addView(t);
+        c.addView(texto(sub, 14, R.color.suave));
+        c.setFocusable(true);
+        c.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { d.dismiss(); r.run(); } });
+        onde.addView(c, margem(12));
     }
 
     private void carregar() {

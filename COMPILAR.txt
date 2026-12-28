@@ -1,0 +1,13 @@
+BaixaVideo para Android - codigo-fonte (licenca GPL-3.0)
+
+Motor: https://github.com/yausername/youtubedl-android (GPL-3.0), que traz Python e ffmpeg,
+e https://github.com/yt-dlp/yt-dlp. O app em si esta em src/.
+
+Compilar no Ubuntu/Mint:
+  sudo apt install aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 default-jdk zip python3-venv
+  git clone --depth 1 https://github.com/yausername/youtubedl-android motor
+  python3 -m venv v && v/bin/pip install "yt-dlp[default]"
+  ./compilar.sh "$PWD/motor" "$(echo $PWD/v/lib/python3*/site-packages)" arm64-v8a
+
+chave.jks (senha: baixavideo) assina o app. Guarde e nao publique: sem ela,
+uma versao nova nao instala por cima da antiga.

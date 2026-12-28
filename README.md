@@ -1,2 +1,40 @@
-# baixavideo
-App Android que baixa vídeos por link e converte em MP3, com banco SQLite, histórico, tags e estatísticas em SQL.
+# BaixaVideo
+
+App Android de uso pessoal que baixa vídeos por link, converte vídeos em MP3 e guarda tudo num banco SQLite, com histórico, tags e estatísticas.
+
+**Autoria:** modelagem do banco e consultas SQL feitas por mim, com orientação de IA durante o estudo. App Android desenvolvido com IA.
+
+## Banco de dados
+
+```mermaid
+erDiagram
+  site ||--o{ download : "tem"
+  ferramenta ||--o{ download : "faz"
+  download ||--o{ arquivo : "gera"
+  arquivo ||--o{ arquivo : "origem da conversão"
+  arquivo ||--o{ arquivo_tag : ""
+  tag ||--o{ arquivo_tag : ""
+```
+
+- `download` guarda cada tentativa, com sucesso ou falha, para medir a taxa de falha.
+- `arquivo` só existe quando algo foi salvo no celular.
+- `arquivo_tag` liga vários arquivos a várias tags.
+- `ferramenta` guarda a versão do yt-dlp, para saber se as falhas começaram depois de uma atualização.
+
+Tabelas: [`assets/banco.sql`](assets/banco.sql)
+
+## Perguntas respondidas com SQL
+
+1. Qual site falha mais?
+2. Quanto espaço cada tipo de arquivo ocupa?
+3. Qual qualidade é mais baixada?
+4. Quanto tempo leva, em média, um download de cada site?
+5. Quantos MB vieram de cada site?
+
+Consultas: [`assets/consultas.sql`](assets/consultas.sql). O app roda essas mesmas consultas na tela Estatísticas.
+
+## Tecnologias
+
+SQLite, SQL, Java (Android), [yt-dlp](https://github.com/yt-dlp/yt-dlp), ffmpeg e [youtubedl-android](https://github.com/yausername/youtubedl-android).
+
+Como compilar: [`COMPILAR.txt`](COMPILAR.txt). Licença: GPL-3.0.

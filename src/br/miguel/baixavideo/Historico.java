@@ -1,0 +1,284 @@
+package br.miguel.baixavideo;
+
+import android.content.ContentUris;
+import android.content.ContentValues;
+import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteOpenHelper;
+import android.net.Uri;
+import android.provider.MediaStore;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
+/** Banco do app. As tabelas estao em assets/banco.sql e as estatisticas em assets/consultas.sql. */
+final class Historico extends SQLiteOpenHelper {
+    static final class Item {
+        long id;
+        double mb;
+        String nome, link, tipo, data, tags;
+        Uri uri;
+
+        boolean video() { return "video".equals(tipo); }
+    }
+
+    private static final String BUSCA = "SELECT a.id, a.nome, d.link, a.tipo_arquivo, a.uri, a.tamanho_mb, a.data_hora, "
+            + "(SELECT group_concat(t.nome, ', ') FROM arquivo_tag x JOIN tag t ON t.id = x.tag_id WHERE x.arquivo_id = a.id) AS tags "
+            + "FROM arquivo a LEFT JOIN download d ON d.id = a.download_id "
+            + "WHERE a.nome LIKE ?1 ESCAPE '\\' OR d.link LIKE ?1 ESCAPE '\\' OR EXISTS (SELECT 1 FROM arquivo_tag x "
+            + "JOIN tag t ON t.id = x.tag_id WHERE x.arquivo_id = a.id AND t.nome LIKE ?1 ESCAPE '\\') "
+            + "ORDER BY a.data_hora DESC, a.id DESC LIMIT ";
+
+    private static Historico unico;
+    /** Muda a cada alteracao, para a tela saber quando recarregar. */
+    static volatile int versao = 1;
+    private final Context ctx;
+
+    static synchronized Historico de(Context c) {
+        if (unico == null) unico = new Historico(c.getApplicationContext());
+        return unico;
+    }
+
+    private Historico(Context c) {
+        super(c, "historico.db", null, 2);
+        ctx = c;
+    }
+
+    @Override public void onConfigure(SQLiteDatabase db) { db.setForeignKeyConstraintsEnabled(true); }
+
+    @Override public void onCreate(SQLiteDatabase db) {
+        criarTabelas(db);
+        importar(db, MediaStore.Video.Media.EXTERNAL_CONTENT_URI);
+        importar(db, MediaStore.Audio.Media.EXTERNAL_CONTENT_URI);
+    }
+
+    /** Da 1.1 para a 1.2: passa a lista antiga para as tabelas novas. */
+    @Override public void onUpgrade(SQLiteDatabase db, int de, int para) {
+        criarTabelas(db);
+        Cursor c = db.rawQuery("SELECT titulo, mime, uri, tamanho, data FROM item ORDER BY id", null);
+        try {
+            while (c.moveToNext())
+                arquivo(db, 0, String.valueOf(c.getString(0)), tipo(c.getString(1)), c.getLong(3), 0, c.getLong(4), c.getString(2));
+        } finally {
+            c.close();
+        }
+        // a tabela item fica guardada: so ela tem os links antigos
+    }
+
+    private void criarTabelas(SQLiteDatabase db) {
+        for (String s : Comando.comandos(ler("banco.sql"))) db.execSQL(s);
+    }
+
+    String ler(String nome) {
+        try {
+            ByteArrayOutputStream o = new ByteArrayOutputStream();
+            Pacote.copiar(ctx.getAssets().open(nome), o);
+            return o.toString("UTF-8");
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    /** Traz o que a versao 1.0 ja tinha baixado. */
+    private void importar(SQLiteDatabase db, Uri colecao) {
+        try {
+            Cursor c = ctx.getContentResolver().query(colecao,
+                    new String[] {"_id", "_display_name", "mime_type", "_size", "date_added"}, "_data LIKE ?",
+                    new String[] {"%/BaixaVideo/%"}, null);
+            if (c == null) return;
+            try {
+                while (c.moveToNext()) {
+                    String nome = String.valueOf(c.getString(1));
+                    int p = nome.lastIndexOf('.');
+                    arquivo(db, 0, p > 0 ? nome.substring(0, p) : nome, tipo(c.getString(2)), c.getLong(3), 0,
+                            c.getLong(4) * 1000, ContentUris.withAppendedId(colecao, c.getLong(0)).toString());
+                }
+            } finally {
+                c.close();
+            }
+        } catch (RuntimeException semAcesso) { }
+    }
+
+    static String tipo(String mime) {
+        return mime == null ? "outro" : mime.startsWith("video/") ? "video" : mime.startsWith("audio/") ? "audio" : "outro";
+    }
+
+    private static String quando(long ms) {
+        return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date(ms));
+    }
+
+    private static long numero(SQLiteDatabase db, String sql, String... args) {
+        Cursor c = db.rawQuery(sql, args);
+        try {
+            return c.moveToFirst() && !c.isNull(0) ? c.getLong(0) : 0;
+        } finally {
+            c.close();
+        }
+    }
+
+    private static void arquivo(SQLiteDatabase db, long download, String nome, String tipo, long bytes, long origem, long ms, String uri) {
+        ContentValues v = new ContentValues();
+        if (download > 0) v.put("download_id", download);
+        v.put("nome", nome);
+        v.put("tipo_arquivo", tipo);
+        v.put("tamanho_mb", Math.round(bytes / 10485.76) / 100.0);
+        if (origem > 0) v.put("origem_id", origem);
+        v.put("data_hora", quando(ms));
+        v.put("uri", uri);
+        db.insertOrThrow("arquivo", null, v);
+    }
+
+    private static long download(SQLiteDatabase db, String link, String qualidade, String versaoYtdlp, long segundos, String erro) {
+        String site = Comando.site(link);
+        db.execSQL("INSERT OR IGNORE INTO site (nome) VALUES (?)", new Object[] {site});
+        db.execSQL("INSERT OR IGNORE INTO ferramenta (nome, versao) VALUES ('yt-dlp', ?)", new Object[] {versaoYtdlp});
+        ContentValues v = new ContentValues();
+        v.put("site_id", numero(db, "SELECT id FROM site WHERE nome = ?", site));
+        v.put("ferramenta_id", numero(db, "SELECT id FROM ferramenta WHERE nome = 'yt-dlp' AND versao = ?", versaoYtdlp));
+        v.put("link", link);
+        v.put("data_hora", quando(System.currentTimeMillis()));
+        v.put("qualidade", qualidade);
+        v.put("status", erro == null ? "ok" : "falhou");
+        v.put("duracao_seg", segundos);
+        v.put("erro", erro);
+        return db.insertOrThrow("download", null, v);
+    }
+
+    void falhou(String link, String qualidade, String versaoYtdlp, long segundos, String erro) {
+        download(getWritableDatabase(), link, qualidade, versaoYtdlp, segundos, erro);
+    }
+
+    void baixou(String link, String qualidade, String versaoYtdlp, long segundos, String nome, String mime, Uri uri, long bytes) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            long d = download(db, link, qualidade, versaoYtdlp, segundos, null);
+            arquivo(db, d, nome, tipo(mime), bytes, 0, System.currentTimeMillis(), uri == null ? null : uri.toString());
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+        versao++;
+    }
+
+    /** origem: id do arquivo convertido, ou 0 se o video veio da galeria. */
+    void converteu(long origem, String nome, String mime, Uri uri, long bytes) {
+        SQLiteDatabase db = getWritableDatabase();
+        String o = String.valueOf(origem);
+        long existe = numero(db, "SELECT id FROM arquivo WHERE id = ?", o);
+        long d = numero(db, "SELECT download_id FROM arquivo WHERE id = ?", o);
+        arquivo(db, d, nome, tipo(mime), bytes, existe, System.currentTimeMillis(), uri == null ? null : uri.toString());
+        versao++;
+    }
+
+    List<Item> buscar(String texto, int limite) {
+        String t = "%" + texto.trim().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+        SQLiteDatabase db = getWritableDatabase();
+        boolean antigo = numero(db, "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'item'") > 0;
+        Cursor c = db.rawQuery(BUSCA + limite, new String[] {t});
+        List<Item> r = new ArrayList<Item>();
+        try {
+            while (c.moveToNext()) {
+                Item i = new Item();
+                i.id = c.getLong(0);
+                i.nome = c.getString(1);
+                i.link = c.getString(2);
+                i.tipo = c.getString(3);
+                i.uri = c.isNull(4) ? null : Uri.parse(c.getString(4));
+                i.mb = c.getDouble(5);
+                i.data = c.getString(6);
+                i.tags = c.isNull(7) ? "" : c.getString(7);
+                if (i.link == null && antigo && i.uri != null) i.link = linkAntigo(db, i.uri.toString());
+                r.add(i);
+            }
+        } finally {
+            c.close();
+        }
+        return r;
+    }
+
+    private static String linkAntigo(SQLiteDatabase db, String uri) {
+        Cursor c = db.rawQuery("SELECT url FROM item WHERE uri = ?", new String[] {uri});
+        try {
+            return c.moveToFirst() ? c.getString(0) : null;
+        } finally {
+            c.close();
+        }
+    }
+
+    void etiquetar(long id, List<String> tags) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            db.execSQL("DELETE FROM arquivo_tag WHERE arquivo_id = ?", new Object[] {id});
+            for (String t : tags) {
+                db.execSQL("INSERT OR IGNORE INTO tag (nome) VALUES (?)", new Object[] {t});
+                db.execSQL("INSERT OR IGNORE INTO arquivo_tag (arquivo_id, tag_id) SELECT ?, id FROM tag WHERE nome = ?", new Object[] {id, t});
+            }
+            db.execSQL("DELETE FROM tag WHERE id NOT IN (SELECT tag_id FROM arquivo_tag)");
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+        versao++;
+    }
+
+    /** Tira da lista. A linha em download continua, para as estatisticas. */
+    void remover(long id) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            Object[] a = {id};
+            db.execSQL("DELETE FROM arquivo_tag WHERE arquivo_id = ?", a);
+            db.execSQL("UPDATE arquivo SET origem_id = NULL WHERE origem_id = ?", a);
+            db.execSQL("DELETE FROM arquivo WHERE id = ?", a);
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+        versao++;
+    }
+
+    void limpar() {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            db.execSQL("DELETE FROM arquivo_tag");
+            db.execSQL("DELETE FROM tag");
+            db.execSQL("UPDATE arquivo SET origem_id = NULL");
+            db.execSQL("DELETE FROM arquivo");
+            db.execSQL("DELETE FROM download");
+            db.execSQL("DROP TABLE IF EXISTS item");
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+        versao++;
+    }
+
+    /** Primeira linha: nomes das colunas. */
+    List<String[]> consultar(String sql) {
+        Cursor c = getWritableDatabase().rawQuery(sql, null);
+        List<String[]> r = new ArrayList<String[]>();
+        try {
+            r.add(c.getColumnNames());
+            while (c.moveToNext()) {
+                String[] l = new String[c.getColumnCount()];
+                for (int i = 0; i < l.length; i++) {
+                    int t = c.getType(i);
+                    l[i] = t == Cursor.FIELD_TYPE_NULL ? "" : t == Cursor.FIELD_TYPE_FLOAT
+                            ? String.format(new Locale("pt", "BR"), "%.1f", c.getDouble(i)) : c.getString(i);
+                }
+                r.add(l);
+            }
+        } finally {
+            c.close();
+        }
+        return r;
+    }
+}

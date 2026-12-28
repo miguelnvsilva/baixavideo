@@ -35,7 +35,7 @@ final class Galeria {
         if (Build.VERSION.SDK_INT < 29) { // antes do Android 10 a galeria nao mexe no arquivo
             File f = new File(coluna(r, u, "_data")), d = new File(f.getParentFile(), novo);
             if (d.exists()) throw new IOException("Já existe um arquivo com esse nome.");
-            if (!f.renameTo(d)) throw new IOException("O Android não deixou renomear.");
+            if (!f.renameTo(d)) throw new IOException("O Android não permitiu renomear o arquivo.");
             v.put("_data", d.getPath());
         }
         v.put("_display_name", novo);
@@ -70,10 +70,10 @@ final class Galeria {
             v.put("relative_path", pasta + "/BaixaVideo");
             v.put("is_pending", 1);
             Uri u = r.insert(colecao, v);
-            if (u == null) throw new IOException("a galeria recusou o arquivo");
+            if (u == null) throw new IOException("a galeria não aceitou o arquivo");
             try {
                 OutputStream out = r.openOutputStream(u);
-                if (out == null) throw new IOException("a galeria recusou o arquivo");
+                if (out == null) throw new IOException("a galeria não aceitou o arquivo");
                 Pacote.copiar(new FileInputStream(f), out);
                 v.clear();
                 v.put("is_pending", 0);

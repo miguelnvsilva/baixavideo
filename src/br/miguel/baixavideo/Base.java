@@ -159,7 +159,7 @@ abstract class Base extends Activity {
         Runnable acao = esperandoPermissao;
         esperandoPermissao = null;
         if (resp.length > 0 && resp[0] == PackageManager.PERMISSION_GRANTED && acao != null) acao.run();
-        else aviso("Sem essa permissão não consigo salvar o vídeo");
+        else aviso("Sem essa permissão não é possível salvar o vídeo");
     }
 
     void acao(LinearLayout onde, String nome, final Runnable r) {
@@ -212,7 +212,7 @@ abstract class Base extends Activity {
 
     void abrir(Intent i) {
         try { startActivity(i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); }
-        catch (ActivityNotFoundException e) { aviso("Nenhum app abre esse arquivo"); }
+        catch (ActivityNotFoundException e) { aviso("Nenhum app consegue abrir este arquivo"); }
     }
 
     void aviso(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }

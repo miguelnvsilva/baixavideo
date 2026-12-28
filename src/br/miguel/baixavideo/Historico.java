@@ -417,7 +417,7 @@ final class Historico extends SQLiteOpenHelper {
             File atual = ctx.getDatabasePath("historico.db");
             close();
             SQLiteDatabase.deleteDatabase(atual);
-            if (!novo.renameTo(atual)) throw new IOException("não consegui trocar o banco");
+            if (!novo.renameTo(atual)) throw new IOException("não foi possível substituir o banco");
             // o que ja foi conquistado neste celular nao se perde
             for (String[] g : ganhas)
                 getWritableDatabase().execSQL("UPDATE conquista SET ganhou_em = ? WHERE nome = ? AND ganhou_em IS NULL", new Object[] {g[1], g[0]});
@@ -435,7 +435,7 @@ final class Historico extends SQLiteOpenHelper {
             db = SQLiteDatabase.openDatabase(f.getPath(), null, SQLiteDatabase.OPEN_READWRITE, new DatabaseErrorHandler() {
                 @Override public void onCorruption(SQLiteDatabase d) { }
             });
-            if (db.getVersion() < 2 || db.getVersion() > VERSAO) throw new IOException("Esse arquivo não é um backup do BaixaVideo.");
+            if (db.getVersion() < 2 || db.getVersion() > VERSAO) throw new IOException("Este arquivo não é um backup do BaixaVideo.");
             Cursor c = db.rawQuery("PRAGMA integrity_check", null);
             boolean ok = c.moveToFirst() && "ok".equals(c.getString(0));
             c.close();
@@ -443,7 +443,7 @@ final class Historico extends SQLiteOpenHelper {
             for (String t : new String[] {"site", "ferramenta", "download", "arquivo", "tag", "arquivo_tag"})
                 numero(db, "SELECT count(*) FROM " + t);
         } catch (SQLiteException e) {
-            throw new IOException("Esse arquivo não é um backup do BaixaVideo.");
+            throw new IOException("Este arquivo não é um backup do BaixaVideo.");
         } finally {
             if (db != null) db.close();
         }

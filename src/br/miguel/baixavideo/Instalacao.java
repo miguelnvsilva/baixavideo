@@ -25,6 +25,6 @@ public class Instalacao extends BroadcastReceiver {
         }
         prefs.edit().remove("instalando").apply();
         if (s != PackageInstaller.STATUS_FAILURE_ABORTED && Base.visiveis > 0)
-            Toast.makeText(c, "Não consegui instalar: " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE), Toast.LENGTH_LONG).show();
+            Toast.makeText(c, "Não foi possível instalar: " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE), Toast.LENGTH_LONG).show();
     }
 }

@@ -7,15 +7,15 @@ import android.widget.*;
 
 public class ComprimirTela extends MidiaTela {
     private static final String[][] OPCOES = {
-            {"Leve", "Até 1080p. Quase não muda a imagem."},
-            {"Média", "Até 720p. Boa para mandar no WhatsApp."},
-            {"Forte", "Até 480p. Fica bem menor, mas perde qualidade."}};
+            {"Leve", "Até 1080p. Mantém quase toda a qualidade."},
+            {"Média", "Até 720p. Ideal para enviar no WhatsApp."},
+            {"Forte", "Até 480p. Arquivo bem menor, com perda de qualidade."}};
     private LinearLayout painel;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         cabecalho("Comprimir");
-        col.addView(texto("Deixa o vídeo mais leve. O original não é alterado.", 15, R.color.suave), margem(4));
+        col.addView(texto("Reduza o tamanho do vídeo. O original não é alterado.", 15, R.color.suave), margem(4));
         botaoEscolher("Escolher vídeo", "video/*");
         painel = new LinearLayout(this);
         painel.setOrientation(LinearLayout.VERTICAL);

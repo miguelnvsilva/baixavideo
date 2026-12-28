@@ -147,7 +147,7 @@ final class Atualizador {
         }
         if (f.length() != v.tamanho || v.sha != null && !v.sha.equalsIgnoreCase(sha(f))) {
             f.delete();
-            throw new IOException("O arquivo chegou incompleto. Tente de novo.");
+            throw new IOException("O download ficou incompleto. Tente de novo.");
         }
         return f;
     }

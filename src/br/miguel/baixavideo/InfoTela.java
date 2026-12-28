@@ -183,7 +183,7 @@ public class InfoTela extends Base {
 
     private void apagar() {
         final List<String> op = nomes();
-        new AlertDialog.Builder(this).setTitle("Apagar qual?").setItems(op.toArray(new String[0]), new DialogInterface.OnClickListener() {
+        new AlertDialog.Builder(this).setTitle("Qual categoria apagar?").setItems(op.toArray(new String[0]), new DialogInterface.OnClickListener() {
             @Override public void onClick(DialogInterface d, int i) {
                 final String n = op.get(i);
                 new AlertDialog.Builder(InfoTela.this).setTitle("Apagar a categoria " + n + "?").setMessage("Os arquivos dela continuam no celular, sem categoria.")
@@ -207,7 +207,7 @@ public class InfoTela extends Base {
         final String ext = p < 0 ? "" : midia.nome.substring(p);
         final boolean mudouNome = !(n + ext).equals(midia.nome);
         final boolean mudouDados = !t.equals(midia.titulo) || !ar.equals(midia.artista) || !al.equals(midia.album);
-        if (!mudouNome && !mudouDados) { aviso("Nada mudou"); return; }
+        if (!mudouNome && !mudouDados) { aviso("Nenhuma alteração"); return; }
         if (!permissoes(new Runnable() { @Override public void run() { salvar(); } }) || !podeMexer()) return;
         salvar.setEnabled(false);
         salvar.setText("Salvando…");
@@ -232,7 +232,7 @@ public class InfoTela extends Base {
                         uri = nova;
                         salvar.setText("Salvar");
                         if (falha != null) {
-                            new AlertDialog.Builder(InfoTela.this).setTitle("Não consegui salvar tudo").setMessage(falha).setPositiveButton("Fechar", null).show();
+                            new AlertDialog.Builder(InfoTela.this).setTitle("Nem tudo foi salvo").setMessage(falha).setPositiveButton("Fechar", null).show();
                             ler();
                         } else {
                             aviso("Salvo");
@@ -264,16 +264,16 @@ public class InfoTela extends Base {
             BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), "UTF-8"));
             String l, ultima = "";
             while ((l = r.readLine()) != null) if (!l.trim().isEmpty()) ultima = l;
-            if (p.waitFor() != 0 || saida.length() < entrada.length() / 2) throw new IOException("Esse tipo de arquivo não aceitou os dados. O original não mudou.\n\n" + ultima);
+            if (p.waitFor() != 0 || saida.length() < entrada.length() / 2) throw new IOException("Este tipo de arquivo não aceita esses dados. O original não foi alterado.\n\n" + ultima);
             Uri nova = Galeria.salvar(c, saida, Galeria.mime(saida.getName()));
-            if (nova == null) throw new IOException("A galeria recusou o arquivo.");
+            if (nova == null) throw new IOException("A galeria não aceitou o arquivo.");
             boolean apagou = false;
             try {
                 apagou = c.getContentResolver().delete(u, null, null) > 0;
             } finally {
                 if (!apagou) c.getContentResolver().delete(nova, null, null); // sem duplicar
             }
-            if (!apagou) throw new IOException("O Android não deixou trocar o arquivo. O original não mudou.");
+            if (!apagou) throw new IOException("O Android não permitiu substituir o arquivo. O original não foi alterado.");
             return nova;
         } finally {
             Pacote.apagar(pasta);
@@ -294,9 +294,9 @@ public class InfoTela extends Base {
                     return false;
                 } catch (Exception semPedido) { }
             }
-            aviso("O Android não deixa mexer nesse arquivo");
+            aviso("O Android não permite alterar este arquivo");
         } catch (Exception sumiu) {
-            aviso("Não consegui abrir o arquivo");
+            aviso("Não foi possível abrir o arquivo");
         }
         return false;
     }

@@ -16,9 +16,9 @@ import java.util.Random;
 final class Mascote extends LinearLayout {
     private static final int DORMINDO = R.drawable.play_dormindo, CORRENDO = R.drawable.play_correndo, FELIZ = R.drawable.play_feliz,
             TRISTE = R.drawable.play_triste, REI = R.drawable.play_rei;
-    private static final String[] FALAS = {"Miau!", "Oi, eu sou o Play.", "Cola um link aí, parça.", "Carinho eu aceito. Link também.",
-            "Já mediu suas ações hoje?", "Sabia que eu trabalho por sachê?", "Tô de olho nesses downloads.", "Aceito doação em sachê.",
-            "Tem uma ideia? Vai em Configurações, Sugestão!"};
+    private static final String[] FALAS = {"Miau!", "Oi! Eu sou o Play.", "Cole um link e eu busco o vídeo.", "Carinho eu aceito. Link também.",
+            "Meça suas ações, parça.", "Trabalho em troca de sachê.", "Estou de olho nos seus downloads.", "Aceito doações em sachê.",
+            "Tem uma ideia? Conte em Configurações, Sugestão."};
     private final Base tela;
     private final ImageView gato;
     private final TextView balao;
@@ -78,12 +78,12 @@ final class Mascote extends LinearLayout {
             if (!t.acabou()) faltam++;
             else if (t.estado != Tarefa.CANCELADO && (ultima == null || t.id > ultima.id)) ultima = t;
         }
-        if (faltam > 0) mostrar(CORRENDO, faltam == 1 ? "Já tô correndo com esse!" : "Faltam " + faltam + ". Tô correndo!");
-        else if (ganhou != null) mostrar(REI, "Ganhamos o ícone " + ganhou + "! Vai lá em Ícones.");
-        else if (ultima != null && ultima.estado == Tarefa.ERRO) mostrar(TRISTE, "Deu erro aí, meça suas ações, parça.");
-        else if (ultima != null) mostrar(FELIZ, "Prontinho! Ficou top.");
+        if (faltam > 0) mostrar(CORRENDO, faltam == 1 ? "Já estou buscando!" : "Faltam " + faltam + ". Estou a caminho!");
+        else if (ganhou != null) mostrar(REI, "Conquistamos o ícone " + ganhou + "! Veja em Ícones.");
+        else if (ultima != null && ultima.estado == Tarefa.ERRO) mostrar(TRISTE, "Algo deu errado. Vamos tentar de novo?");
+        else if (ultima != null) mostrar(FELIZ, "Prontinho!");
         else if (hoje > 0) mostrar(FELIZ, hoje == 1 ? "Já baixamos 1 vídeo hoje!" : "Já baixamos " + hoje + " vídeos hoje!");
-        else mostrar(DORMINDO, "Zzz… cola um link que eu acordo.");
+        else mostrar(DORMINDO, "Zzz… cole um link para me acordar.");
     }
 
     private void mostrar(int novo, String fala) {

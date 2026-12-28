@@ -253,13 +253,13 @@ final class Comando {
 
     static String explicarArquivo(String erro, boolean mp3) {
         String t = erro.toLowerCase();
-        if (t.contains("matches no streams")) return mp3 ? "Esse vídeo não tem áudio." : "Não achei imagem nem som nesse arquivo.";
-        if (t.contains("nao diminuiu")) return "Esse vídeo já está bem comprimido e não ia ficar menor. Não salvei nada.";
-        if (tem(t, "no space left", "enospc")) return "O celular está sem espaço.";
-        if (tem(t, "invalid data", "moov atom")) return "Esse arquivo está corrompido ou não é um vídeo.";
+        if (t.contains("matches no streams")) return mp3 ? "Este vídeo não tem áudio." : "Nenhuma imagem ou som foi encontrado neste arquivo.";
+        if (t.contains("nao diminuiu")) return "Este vídeo já está bem comprimido e não ficaria menor. Nada foi alterado.";
+        if (tem(t, "no space left", "enospc")) return "Não há espaço suficiente no celular.";
+        if (tem(t, "invalid data", "moov atom")) return "O arquivo está corrompido ou não é um vídeo.";
         if (tem(t, "permission", "filenotfound", "no such file", "no item", "não abre"))
-            return "Não consegui abrir o arquivo. Ele pode ter sido apagado ou movido.";
-        return "Não consegui mexer nesse arquivo.";
+            return "Não foi possível abrir o arquivo. Ele pode ter sido apagado ou movido.";
+        return "Não foi possível processar este arquivo.";
     }
 
     /** Devolve {porcentagem ou -1, bytes por segundo ou 0, 1 se for faixa de audio}, ou null se nao for progresso. */
@@ -284,17 +284,17 @@ final class Comando {
 
     static String explicar(String erro) {
         String t = erro.toLowerCase();
-        if (t.contains("unsupported url")) return "Não achei vídeo nesse link. Veja se é o link do vídeo, e não do perfil.";
-        if (t.contains("drm")) return "Esse vídeo tem proteção DRM e não dá pra baixar.";
-        if (t.contains("no space left")) return "O celular está sem espaço.";
+        if (t.contains("unsupported url")) return "Nenhum vídeo encontrado neste link. Confira se é o link do vídeo, e não do perfil.";
+        if (t.contains("drm")) return "Este vídeo é protegido (DRM) e não pode ser baixado.";
+        if (t.contains("no space left")) return "Não há espaço suficiente no celular.";
         if (tem(t, "resolve host", "no address associated", "name resolution", "timed out", "connection", "unreachable"))
-            return "Falha de conexão. Veja a internet e tente de novo.";
+            return "Falha de conexão. Verifique sua internet e tente de novo.";
         if (tem(t, "log in", "login", "sign in", "cookies", "private", "authentication"))
-            return "O site pediu login. Este app só baixa vídeo público.";
-        if (tem(t, "no video")) return "Essa publicação não tem vídeo.";
-        if (t.contains("404")) return "Não existe nada nesse link. Veja se ele foi copiado inteiro.";
-        if (tem(t, "unavailable", "not available", "removed")) return "Vídeo apagado ou bloqueado na sua região.";
-        return "Não deu certo. Toque em Atualizar motor e tente de novo.";
+            return "Este vídeo exige login. O app baixa apenas vídeos públicos.";
+        if (tem(t, "no video")) return "Esta publicação não tem vídeo.";
+        if (t.contains("404")) return "Link não encontrado. Confira se ele foi copiado por completo.";
+        if (tem(t, "unavailable", "not available", "removed")) return "O vídeo foi removido ou não está disponível na sua região.";
+        return "Não foi possível baixar. Vá em Configurações, Atualizar motor, e tente de novo.";
     }
 
     private static boolean tem(String t, String... ps) {

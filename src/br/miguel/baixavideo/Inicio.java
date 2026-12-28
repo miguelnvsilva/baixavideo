@@ -66,7 +66,7 @@ public class Inicio extends Base {
 
     private void mostrarVersao() {
         String atual = Atualizador.instalada(this), ultima = prefs.getString("ultima", atual);
-        novidade.setText(Comando.maisNova(ultima, atual) ? "Saiu a versão " + ultima + "!" : "Versão " + atual);
+        novidade.setText(Comando.maisNova(ultima, atual) ? "Nova versão: " + ultima + "!" : "Versão " + atual);
     }
 
     private void dupla(View a, View b) {

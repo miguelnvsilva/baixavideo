@@ -46,7 +46,7 @@ public class ConquistasTela extends Base {
                     Historico.de(ConquistasTela.this).liberarTudo();
                     prefs.edit().putBoolean("dono", true).apply();
                     Atualizador.agendar(ConquistasTela.this);
-                    aviso("Ícones liberados e modo dono ligado!");
+                    aviso("Ícones liberados. Modo dono ativado.");
                     ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(busca.getWindowToken(), 0);
                     e.clear(); // chama este metodo de novo, ja vazio
                 } else {
@@ -70,12 +70,12 @@ public class ConquistasTela extends Base {
         List<Historico.Conquista> todas = banco.conquistas();
         int ganhas = 0, atual = Icones.atual(this);
         for (Historico.Conquista c : todas) if (c.ganhou) ganhas++;
-        resumo.setText("Você tem " + ganhas + " de " + todas.size() + ". Use o app para liberar os outros.");
+        resumo.setText("Você tem " + ganhas + " de " + todas.size() + ". Continue usando o app para liberar os outros.");
         grade.removeAllViews();
         String q = Comando.simples(busca.getText().toString());
         List<Historico.Conquista> vistas = new ArrayList<Historico.Conquista>();
         for (Historico.Conquista c : todas) if (Comando.simples(c.nome + " " + c.raridade).contains(q)) vistas.add(c);
-        if (vistas.isEmpty()) grade.addView(texto("Nenhum ícone com esse nome, parça.", 15, R.color.suave), margem(16));
+        if (vistas.isEmpty()) grade.addView(texto("Nenhum ícone encontrado.", 15, R.color.suave), margem(16));
         for (int i = 0; i < vistas.size(); i += 2) {
             LinearLayout l = new LinearLayout(this);
             l.addView(cartao(vistas.get(i), atual), new LinearLayout.LayoutParams(0, -1, 1));
@@ -138,7 +138,7 @@ public class ConquistasTela extends Base {
         l.setFocusable(true);
         l.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                if (emUso) aviso("Esse já é o ícone do app");
+                if (emUso) aviso("Este já é o ícone do app");
                 else if (!c.ganhou) aviso("Faltam " + (c.meta - c.feito) + " " + c.unidade);
                 else trocar(c.nome, pos);
             }
@@ -152,13 +152,13 @@ public class ConquistasTela extends Base {
     }
 
     private void trocar(String nome, final int pos) {
-        for (Tarefa t : Servico.TAREFAS) if (!t.acabou()) { aviso("Espere os downloads terminarem"); return; }
+        for (Tarefa t : Servico.TAREFAS) if (!t.acabou()) { aviso("Aguarde os downloads terminarem"); return; }
         new AlertDialog.Builder(this).setTitle("Usar o ícone " + nome + "?")
-                .setMessage("O app pode fechar na hora da troca, é normal. Em alguns celulares o ícone muda de lugar na tela inicial.")
+                .setMessage("O app pode fechar durante a troca. Em alguns celulares, o ícone muda de lugar na tela inicial.")
                 .setPositiveButton("Usar", new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {
                         Icones.usar(ConquistasTela.this, pos);
-                        aviso("Pronto! O ícone novo aparece em alguns segundos.");
+                        aviso("Ícone alterado. Ele aparece em alguns segundos.");
                         mostrar();
                     }
                 }).setNegativeButton("Cancelar", null).show();

@@ -74,7 +74,7 @@ public class CortarTela extends MidiaTela {
 
     @Override void escolheu(final Midia m) {
         fechar();
-        if (m.seg < 1) { aviso("Não consegui ler a duração desse arquivo"); return; }
+        if (m.seg < 1) { aviso("Não foi possível ler a duração deste arquivo"); return; }
         explicacao.setVisibility(View.GONE);
         escolher.setVisibility(View.GONE);
 

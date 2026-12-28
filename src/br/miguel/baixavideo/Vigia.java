@@ -53,6 +53,6 @@ public class Vigia extends JobService {
     }
 
     static void pedirToque(Context c) {
-        Atualizador.avisar(c, "Versão nova do BaixaVideo pronta", "Já baixei. Toque para instalar.", Atualizador.telaInstalar(c));
+        Atualizador.avisar(c, "Nova versão do BaixaVideo", "Pronta para instalar. Toque para continuar.", Atualizador.telaInstalar(c));
     }
 }

@@ -53,7 +53,7 @@ public class AtualizarTela extends Base {
     private void procurar() {
         nova = null;
         notas.setText("");
-        estado("Procurando versão nova…", R.color.texto, null, true);
+        estado("Buscando atualizações…", R.color.texto, null, true);
         final Context app = getApplicationContext();
         new Thread() {
             @Override public void run() {
@@ -62,7 +62,7 @@ public class AtualizarTela extends Base {
                     runOnUiThread(new Runnable() { @Override public void run() { achou(v); } });
                 } catch (final Exception e) {
                     runOnUiThread(new Runnable() {
-                        @Override public void run() { falhou("Não consegui procurar. Veja a internet.", e, "Tentar de novo"); }
+                        @Override public void run() { falhou("Não foi possível buscar atualizações. Verifique sua internet.", e, "Tentar de novo"); }
                     });
                 }
             }
@@ -77,13 +77,13 @@ public class AtualizarTela extends Base {
     private void achou(Atualizador.Versao v) {
         prefs.edit().putString("ultima", v.nome).putLong("olhou", System.currentTimeMillis()).apply();
         if (!Comando.maisNova(v.nome, Atualizador.instalada(this))) {
-            estado("Você já está na versão mais nova.", R.color.texto, "Procurar de novo", false);
+            estado("Você já tem a versão mais recente.", R.color.texto, "Buscar de novo", false);
         } else if (v.url == null) {
-            estado("A versão " + v.nome + " saiu, mas ainda está sem o APK.", R.color.texto, "Procurar de novo", false);
+            estado("A versão " + v.nome + " foi lançada, mas o arquivo ainda não está disponível.", R.color.texto, "Buscar de novo", false);
         } else {
             nova = v;
             notas.setText(v.notas);
-            estado("Saiu a versão " + v.nome, R.color.texto, String.format(BR, "Baixar e instalar (%.0f MB)", v.tamanho / 1048576.0), false);
+            estado("Nova versão: " + v.nome, R.color.texto, String.format(BR, "Baixar e instalar (%.0f MB)", v.tamanho / 1048576.0), false);
             if (getIntent().getBooleanExtra("instalar", false)) { // veio da notificacao
                 getIntent().removeExtra("instalar");
                 baixar();
@@ -92,9 +92,9 @@ public class AtualizarTela extends Base {
     }
 
     private void baixar() {
-        for (Tarefa t : Servico.TAREFAS) if (!t.acabou()) { aviso("Espere os downloads terminarem"); return; }
+        for (Tarefa t : Servico.TAREFAS) if (!t.acabou()) { aviso("Aguarde os downloads terminarem"); return; }
         if (!Atualizador.podeInstalar(this)) {
-            new AlertDialog.Builder(this).setTitle("Falta uma permissão")
+            new AlertDialog.Builder(this).setTitle("Permissão necessária")
                     .setMessage("Na próxima tela, ative a permissão para o BaixaVideo instalar atualizações. Depois volte e toque em Baixar e instalar.")
                     .setPositiveButton("Continuar", new DialogInterface.OnClickListener() {
                         @Override public void onClick(DialogInterface d, int w) {
@@ -123,10 +123,10 @@ public class AtualizarTela extends Base {
                     Atualizador.instalar(app, f);
                     runOnUiThread(new Runnable() {
                         @Override public void run() { estado("Instalando a versão " + v.nome + "…", R.color.texto, "Tentar de novo", false);
-                            notas.setText("Se o Android perguntar, confirme. O app fecha sozinho e avisa quando terminar."); }
+                            notas.setText("Confirme se o Android pedir. O app fecha e avisa quando terminar."); }
                     });
                 } catch (final Exception e) {
-                    runOnUiThread(new Runnable() { @Override public void run() { falhou("Não consegui atualizar.", e, "Tentar de novo"); } });
+                    runOnUiThread(new Runnable() { @Override public void run() { falhou("Não foi possível atualizar.", e, "Tentar de novo"); } });
                 }
             }
         }.start();

@@ -45,7 +45,7 @@ final class Tarefa {
 
     String fazendo() { return new String[] {"Baixando vídeo", "Convertendo em MP3", "Cortando", "Comprimindo"}[tipo]; }
     String pronto() { return new String[] {"Download pronto", "MP3 pronto", "Corte pronto", "Vídeo comprimido"}[tipo]; }
-    String falhou() { return new String[] {"Não consegui baixar", "Não consegui converter", "Não consegui cortar", "Não consegui comprimir"}[tipo]; }
+    String falhou() { return new String[] {"Não foi possível baixar", "Não foi possível converter", "Não foi possível cortar", "Não foi possível comprimir"}[tipo]; }
 
     private String economia() {
         if (tipo != COMPRIMIR) return "";
@@ -67,7 +67,7 @@ final class Tarefa {
             case FINALIZANDO: return "Finalizando…";
             case PRONTO: return economia() + (mime.startsWith("video/") ? "Salvo em Movies/BaixaVideo"
                     : mime.startsWith("audio/") ? "Salvo em Music/BaixaVideo" : "Salvo em Download/BaixaVideo");
-            case ERRO: return "Deu erro aí, meça suas ações, parça.\n" + erro;
+            case ERRO: return erro;
             case CANCELADO: return "Cancelado";
             default:
                 String s = tipo != BAIXAR ? fazendo() : audio ? "Baixando áudio" : "Baixando";

@@ -68,12 +68,12 @@ public class HistoricoTela extends Base {
 
     private void limpar() {
         new AlertDialog.Builder(this).setTitle("Limpar histórico")
-                .setMessage("Só a lista: some daqui. As estatísticas ficam.\n\nApagar tudo: zera lista, tags e estatísticas. Não tem volta.\n\nOs vídeos continuam no celular.")
+                .setMessage("Só a lista: limpa esta tela e mantém as estatísticas.\n\nApagar tudo: remove lista, tags e estatísticas. Não pode ser desfeito.\n\nOs vídeos continuam no celular.")
                 .setPositiveButton("Só a lista", new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) { Historico.de(HistoricoTela.this).ocultar(0); carregar(); }
                 }).setNeutralButton("Apagar tudo", new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {
-                        new AlertDialog.Builder(HistoricoTela.this).setTitle("Apagar tudo mesmo?").setMessage("Não tem volta.")
+                        new AlertDialog.Builder(HistoricoTela.this).setTitle("Apagar tudo?").setMessage("Esta ação não pode ser desfeita.")
                                 .setPositiveButton("Apagar", new DialogInterface.OnClickListener() {
                                     @Override public void onClick(DialogInterface x, int y) { Historico.de(HistoricoTela.this).limpar(); carregar(); }
                                 }).setNegativeButton("Cancelar", null).show();
@@ -211,13 +211,13 @@ public class HistoricoTela extends Base {
     }
 
     private void apagar(final Historico.Item i) {
-        new AlertDialog.Builder(this).setTitle("Apagar do celular?").setMessage(i.nome + "\n\nNão dá pra desfazer.")
+        new AlertDialog.Builder(this).setTitle("Apagar do celular?").setMessage(i.nome + "\n\nEsta ação não pode ser desfeita.")
                 .setPositiveButton("Apagar", new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {
                         try {
                             if (i.uri != null) getContentResolver().delete(i.uri, null, null);
                         } catch (RuntimeException e) {
-                            aviso("O Android não deixou. Apague pela galeria.");
+                            aviso("O Android não permitiu. Apague pela galeria.");
                             return;
                         }
                         Historico.de(HistoricoTela.this).remover(i.id);
@@ -234,7 +234,7 @@ public class HistoricoTela extends Base {
                 return true;
             }
         } catch (Exception sumiu) { }
-        new AlertDialog.Builder(this).setTitle("Não achei esse arquivo")
+        new AlertDialog.Builder(this).setTitle("Arquivo não encontrado")
                 .setMessage("Ele pode ter sido apagado ou movido. Se ainda estiver na pasta BaixaVideo, toque em Procurar.")
                 .setPositiveButton("Procurar", new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {
@@ -253,9 +253,9 @@ public class HistoricoTela extends Base {
                 String m;
                 try {
                     int n = Historico.de(app).procurarPerdidos();
-                    m = n == 0 ? "Achei todos os arquivos" : n == 1 ? "Falta 1 arquivo, que não está mais no celular" : "Faltam " + n + " arquivos, que não estão mais no celular";
+                    m = n == 0 ? "Todos os arquivos foram encontrados" : n == 1 ? "Falta 1 arquivo, que não está mais no celular" : "Faltam " + n + " arquivos, que não estão mais no celular";
                 } catch (RuntimeException e) {
-                    m = "Não consegui procurar: " + e.getMessage();
+                    m = "Não foi possível procurar: " + e.getMessage();
                 }
                 final String msg = m;
                 runOnUiThread(new Runnable() { @Override public void run() { aviso(msg); carregar(); } });

@@ -45,7 +45,7 @@ public class BaixarTela extends ComTarefas {
                 List<String> novos = new ArrayList<String>();
                 for (int i = 0; c != null && i < c.getItemCount(); i++)
                     novos.addAll(Comando.acharLinks(String.valueOf(c.getItemAt(i).coerceToText(BaixarTela.this))));
-                if (novos.isEmpty()) { aviso("Não tem link copiado"); return; }
+                if (novos.isEmpty()) { aviso("Nenhum link copiado"); return; }
                 // junta com o que ja estava no campo
                 novos.addAll(0, Comando.acharLinks(campo.getText().toString()));
                 campo.setText(TextUtils.join("\n", Comando.acharLinks(TextUtils.join("\n", novos))));
@@ -99,7 +99,7 @@ public class BaixarTela extends ComTarefas {
         for (Tarefa t : Servico.TAREFAS)
             if (t.url != null && !t.acabou())
                 for (int i = links.size() - 1; i >= 0; i--) if (Comando.chave(links.get(i)).equals(Comando.chave(t.url))) links.remove(i);
-        if (links.isEmpty()) { aviso("Isso já está na fila"); return; }
+        if (links.isEmpty()) { aviso("Este link já está na fila"); return; }
         conferirRepetidos(links);
     }
 
@@ -125,10 +125,10 @@ public class BaixarTela extends ComTarefas {
             d.setView(f);
         }
         if (links.size() == 1) {
-            d.setTitle("De novo esse?").setMessage("Você já baixou esse vídeo em " + quando.substring(8, 10) + "/" + quando.substring(5, 7) + " às " + quando.substring(11, 16) + ".");
+            d.setTitle("Vídeo já baixado").setMessage("Você baixou este vídeo em " + quando.substring(8, 10) + "/" + quando.substring(5, 7) + " às " + quando.substring(11, 16) + ".");
         } else {
-            d.setTitle("Tem repetido aí").setMessage((rep == 1 ? "1 dos " : rep + " dos ") + links.size() + " links você já baixou.");
-            if (!novos.isEmpty()) d.setNeutralButton("Só os novos", new DialogInterface.OnClickListener() {
+            d.setTitle("Links repetidos").setMessage((rep == 1 ? "1 dos " : rep + " dos ") + links.size() + " links já foram baixados.");
+            if (!novos.isEmpty()) d.setNeutralButton("Apenas os novos", new DialogInterface.OnClickListener() {
                 @Override public void onClick(DialogInterface x, int w) { comecar(novos); }
             });
         }

@@ -86,7 +86,7 @@ public class Estatisticas extends Base {
                     : comUnidade(maior[maior.length - 1], coluna), 30, R.color.texto);
             grande.setTypeface(Typeface.DEFAULT_BOLD);
             c.addView(grande);
-            c.addView(texto(porDia ? "nos últimos 14 dias" : somavel ? "no total" : valor(maior) == 0 ? "nada até agora" : "é o maior, em " + nome(maior[0]), 14, R.color.suave));
+            c.addView(texto(porDia ? "nos últimos 14 dias" : somavel ? "no total" : valor(maior) == 0 ? "nenhum registro" : "é o maior, em " + nome(maior[0]), 14, R.color.suave));
             int n = porDia ? dados.size() : Math.min(MAXIMO, dados.size());
             String[] nomes = new String[n], textos = new String[n];
             double[] v = new double[n];
@@ -143,7 +143,7 @@ public class Estatisticas extends Base {
         LinearLayout c = cartao();
         c.setPadding(dp(16), dp(14), dp(16), dp(6));
         c.addView(tituloCartao("Exportar para o Power BI"));
-        c.addView(texto("Só aparece no modo dono. Salve os dois arquivos e ligue um no outro por download_id.", 14, R.color.suave));
+        c.addView(texto("Visível apenas no modo dono. Salve os dois arquivos e relacione-os por download_id.", 14, R.color.suave));
         LinearLayout botoes = new LinearLayout(this);
         for (final String[] q : Comando.consultas(Historico.de(this).ler("exportar.sql")))
             acao(botoes, q[0] + ".csv", new Runnable() {
@@ -173,7 +173,7 @@ public class Estatisticas extends Base {
                     int n = Historico.de(app).exportar(sql, o);
                     m = "Arquivo salvo com " + n + (n == 1 ? " linha" : " linhas");
                 } catch (Exception e) {
-                    m = "Não deu certo: " + e.getMessage();
+                    m = "Algo deu errado: " + e.getMessage();
                 }
                 final String msg = m;
                 runOnUiThread(new Runnable() { @Override public void run() { Toast.makeText(app, msg, Toast.LENGTH_LONG).show(); } });

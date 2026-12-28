@@ -1,0 +1,185 @@
+package br.miguel.baixavideo;
+
+import android.app.AlertDialog;
+import android.content.*;
+import android.os.*;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.View;
+import android.widget.*;
+import java.util.ArrayList;
+import java.util.List;
+
+public class HistoricoTela extends Base {
+    private static final int PAGINA = 30;
+    private EditText busca;
+    private LinearLayout itens;
+    private TextView vazio;
+    private Button mais, limpar;
+    private int limite = PAGINA;
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        cabecalho("Histórico");
+        busca = new EditText(this);
+        busca.setHint("Buscar por nome, link ou tag");
+        busca.setTextColor(getColor(R.color.texto));
+        busca.setHintTextColor(getColor(R.color.suave));
+        busca.setSingleLine(true);
+        busca.setBackground(fundo(R.color.cartao, R.color.linha));
+        busca.setPadding(dp(14), 0, dp(14), 0);
+        busca.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int c, int d) { }
+            @Override public void onTextChanged(CharSequence s, int a, int c, int d) { }
+            @Override public void afterTextChanged(Editable e) { limite = PAGINA; carregar(); }
+        });
+        LinearLayout.LayoutParams pb = margem(16);
+        pb.height = dp(48);
+        col.addView(busca, pb);
+        vazio = texto("", 15, R.color.suave);
+        col.addView(vazio, margem(12));
+        itens = new LinearLayout(this);
+        itens.setOrientation(LinearLayout.VERTICAL);
+        col.addView(itens, margem(0));
+        mais = botao("Mostrar mais", false);
+        mais.setBackground(null);
+        mais.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { limite += PAGINA; carregar(); }
+        });
+        col.addView(mais, margem(4));
+
+        limpar = botao("Limpar histórico", false);
+        limpar.setBackground(null);
+        limpar.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                new AlertDialog.Builder(HistoricoTela.this).setTitle("Limpar o histórico?")
+                        .setMessage("A lista, as tags e as estatísticas são apagadas. Os arquivos continuam no celular.")
+                        .setPositiveButton("Limpar", new DialogInterface.OnClickListener() {
+                            @Override public void onClick(DialogInterface d, int w) { Historico.de(HistoricoTela.this).limpar(); carregar(); }
+                        }).setNegativeButton("Cancelar", null).show();
+            }
+        });
+        col.addView(limpar, margem(12));
+    }
+
+    @Override protected void onResume() { super.onResume(); carregar(); }
+
+    private void carregar() {
+        String q = busca.getText().toString();
+        List<Historico.Item> achados = Historico.de(this).buscar(q, limite + 1);
+        boolean temMais = achados.size() > limite;
+        if (temMais) achados.remove(limite);
+        boolean semNada = achados.isEmpty() && q.trim().isEmpty();
+        limpar.setVisibility(semNada ? View.GONE : View.VISIBLE);
+        busca.setVisibility(semNada ? View.GONE : View.VISIBLE);
+        vazio.setText(semNada ? "O que você baixar ou converter aparece aqui." : "Nada encontrado.");
+        vazio.setVisibility(achados.isEmpty() ? View.VISIBLE : View.GONE);
+        mais.setVisibility(temMais ? View.VISIBLE : View.GONE);
+        itens.removeAllViews();
+        for (final Historico.Item i : achados) {
+            LinearLayout c = cartao();
+            c.addView(tituloCartao(i.nome));
+            String tipo = i.video() ? "Vídeo" : "audio".equals(i.tipo) ? "Áudio" : "Arquivo";
+            c.addView(texto(tipo + String.format(BR, " · %.1f MB · ", i.mb) + dataBr(i.data), 14, R.color.suave));
+            if (!i.tags.isEmpty()) c.addView(texto("Tags: " + i.tags, 14, R.color.destaque));
+            LinearLayout botoes = new LinearLayout(this);
+            acao(botoes, "Abrir", new Runnable() {
+                @Override public void run() { if (existe(i)) ver(i.uri, mime(i)); }
+            });
+            acao(botoes, "Compartilhar", new Runnable() {
+                @Override public void run() {
+                    if (existe(i)) compartilhar(i.uri, mime(i));
+                }
+            });
+            acao(botoes, "Mais", new Runnable() { @Override public void run() { menu(i); } });
+            c.addView(botoes);
+            itens.addView(c, margem(12));
+        }
+    }
+
+    private void menu(final Historico.Item i) {
+        final String mp3 = "Converter em MP3", link = "Copiar link", tags = "Editar tags", tirar = "Tirar do histórico", apagar = "Apagar arquivo";
+        final List<String> op = new ArrayList<String>();
+        if (i.video()) op.add(mp3);
+        op.add(tags);
+        if (i.link != null) op.add(link);
+        op.add(tirar);
+        op.add(apagar);
+        new AlertDialog.Builder(this).setItems(op.toArray(new String[0]), new DialogInterface.OnClickListener() {
+            @Override public void onClick(DialogInterface d, int w) {
+                String s = op.get(w);
+                if (s.equals(mp3)) {
+                    if (existe(i)) startActivity(new Intent(HistoricoTela.this, ConverterTela.class).setAction(Intent.ACTION_SEND)
+                            .setPackage(getPackageName()).putExtra(Intent.EXTRA_STREAM, i.uri).putExtra(ConverterTela.ORIGEM, i.id));
+                } else if (s.equals(link)) {
+                    copiar("link", i.link);
+                } else if (s.equals(tags)) {
+                    editarTags(i);
+                } else if (s.equals(tirar)) {
+                    Historico.de(HistoricoTela.this).remover(i.id);
+                    carregar();
+                } else {
+                    apagar(i);
+                }
+            }
+        }).show();
+    }
+
+    private static String dataBr(String d) {
+        return d.length() < 16 ? d : d.substring(8, 10) + "/" + d.substring(5, 7) + "/" + d.substring(0, 4) + " " + d.substring(11, 16);
+    }
+
+    private String mime(Historico.Item i) {
+        String m = i.uri == null ? null : getContentResolver().getType(i.uri);
+        return m != null ? m : i.video() ? "video/*" : "audio".equals(i.tipo) ? "audio/*" : "*/*";
+    }
+
+    private void editarTags(final Historico.Item i) {
+        final EditText e = new EditText(this);
+        e.setText(i.tags);
+        e.setSelection(i.tags.length());
+        e.setHint("engraçado, receita");
+        e.setSingleLine(true);
+        FrameLayout f = new FrameLayout(this);
+        f.setPadding(dp(20), dp(8), dp(20), 0);
+        f.addView(e);
+        new AlertDialog.Builder(this).setTitle("Tags").setMessage("Separe com vírgula.").setView(f)
+                .setPositiveButton("Salvar", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        Historico.de(HistoricoTela.this).etiquetar(i.id, Comando.tags(e.getText().toString()));
+                        carregar();
+                    }
+                }).setNegativeButton("Cancelar", null).show();
+    }
+
+    private void apagar(final Historico.Item i) {
+        new AlertDialog.Builder(this).setTitle("Apagar do celular?").setMessage(i.nome + "\n\nNão dá pra desfazer.")
+                .setPositiveButton("Apagar", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        try {
+                            if (i.uri != null) getContentResolver().delete(i.uri, null, null);
+                        } catch (RuntimeException e) {
+                            aviso("O Android não deixou. Apague pela galeria.");
+                            return;
+                        }
+                        Historico.de(HistoricoTela.this).remover(i.id);
+                        carregar();
+                    }
+                }).setNegativeButton("Cancelar", null).show();
+    }
+
+    /** O arquivo pode ter sido apagado pela galeria. */
+    private boolean existe(final Historico.Item i) {
+        try {
+            if (i.uri != null) {
+                getContentResolver().openFileDescriptor(i.uri, "r").close();
+                return true;
+            }
+        } catch (Exception sumiu) { }
+        new AlertDialog.Builder(this).setMessage("Esse arquivo não está mais no celular.")
+                .setPositiveButton("Tirar do histórico", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) { Historico.de(HistoricoTela.this).remover(i.id); carregar(); }
+                }).setNegativeButton("Fechar", null).show();
+        return false;
+    }
+}

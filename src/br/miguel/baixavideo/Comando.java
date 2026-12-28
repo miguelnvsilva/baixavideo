@@ -98,6 +98,16 @@ final class Comando {
         return r;
     }
 
+    /** Compara versoes como "v1.10" e "1.9". */
+    static boolean maisNova(String nova, String atual) {
+        String[] a = nova.replaceAll("[^0-9.]", "").split("\\."), b = atual.replaceAll("[^0-9.]", "").split("\\.");
+        for (int i = 0; i < Math.max(a.length, b.length); i++) {
+            double x = i < a.length ? num(a[i]) : 0, y = i < b.length ? num(b[i]) : 0;
+            if (x != y) return x > y;
+        }
+        return false;
+    }
+
     static String nomeMp3(String nome) {
         int p = nome.lastIndexOf('.');
         String n = (p > 0 ? nome.substring(0, p) : nome).replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim();

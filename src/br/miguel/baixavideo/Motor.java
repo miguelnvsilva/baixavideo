@@ -31,6 +31,12 @@ final class Motor {
         long versao = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).lastUpdateTime;
         File ok = new File(base, "ok-" + versao);
         if (ok.exists()) return;
+        // se o yt-dlp daqui ja foi atualizado e e mais novo que o do APK, guarda ele
+        File guardado = new File(base.getParentFile(), "yt-dlp.guardado");
+        String antiga = linha(new File(base, "versao.txt"));
+        ByteArrayOutputStream doApk = new ByteArrayOutputStream();
+        Pacote.copiar(ctx.getAssets().open("ytdlp.versao"), doApk);
+        if (antiga != null && Comando.maisNova(antiga, doApk.toString("UTF-8"))) ytdlp.renameTo(guardado);
         Pacote.apagar(base);
         base.mkdirs();
         Pacote.Ligador lig = new Pacote.Ligador() {
@@ -38,7 +44,7 @@ final class Motor {
         };
         Pacote.extrair(new File(bin, "libpython.zip.so"), python, lig);
         Pacote.extrair(new File(bin, "libffmpeg.zip.so"), ffmpeg, lig);
-        Pacote.copiar(ctx.getAssets().open("ytdlp"), new FileOutputStream(ytdlp));
+        if (!guardado.exists() || !guardado.renameTo(ytdlp)) Pacote.copiar(ctx.getAssets().open("ytdlp"), new FileOutputStream(ytdlp));
         if (!ok.createNewFile()) throw new IOException("nao consegui preparar o motor");
     }
 
@@ -81,19 +87,23 @@ final class Motor {
 
     /** Versao do yt-dlp em uso. Fica guardada, porque perguntar ao programa demora. */
     synchronized String versaoAtual() throws Exception {
-        File f = new File(base, "versao.txt");
-        if (f.exists()) {
-            BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream(f), "UTF-8"));
-            try {
-                String v = r.readLine();
-                if (v != null && !v.isEmpty()) return v;
-            } finally {
-                r.close();
-            }
-        }
-        String v = versao(ytdlp);
+        String v = linha(new File(base, "versao.txt"));
+        if (v != null) return v;
+        v = versao(ytdlp);
         guardarVersao(v);
         return v;
+    }
+
+    /** Primeira linha do arquivo, ou null. */
+    private static String linha(File f) throws IOException {
+        if (!f.exists()) return null;
+        BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream(f), "UTF-8"));
+        try {
+            String v = r.readLine();
+            return v == null || v.isEmpty() ? null : v;
+        } finally {
+            r.close();
+        }
     }
 
     private void guardarVersao(String v) throws IOException {

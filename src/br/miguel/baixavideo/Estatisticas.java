@@ -1,6 +1,5 @@
 package br.miguel.baixavideo;
 
-import android.app.Activity;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -9,15 +8,10 @@ import android.widget.*;
 import java.util.List;
 
 /** Roda cada consulta de assets/consultas.sql e mostra o resultado. Toque no titulo para ver o SQL. */
-public class Estatisticas extends Activity {
+public class Estatisticas extends Base {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(dp(16), dp(24), dp(16), dp(24));
-        TextView h = texto("Estatísticas", 28, R.color.texto);
-        h.setTypeface(Typeface.DEFAULT_BOLD);
-        col.addView(h);
+        cabecalho("Estatísticas");
         col.addView(texto("Toque num título para ver a consulta SQL.", 15, R.color.suave));
         Historico banco = Historico.de(this);
         for (String[] q : Comando.consultas(banco.ler("consultas.sql"))) {
@@ -54,18 +48,5 @@ public class Estatisticas extends Activity {
             tab.setColumnShrinkable(0, true);
             col.addView(tab);
         }
-        ScrollView s = new ScrollView(this);
-        s.addView(col);
-        setContentView(s);
-    }
-
-    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
-
-    private TextView texto(String s, int tamanho, int cor) {
-        TextView t = new TextView(this);
-        t.setText(s);
-        t.setTextSize(tamanho);
-        t.setTextColor(getColor(cor));
-        return t;
     }
 }

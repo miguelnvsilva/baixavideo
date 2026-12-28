@@ -2,7 +2,21 @@
 
 App Android de uso pessoal que baixa vídeos por link, converte vídeos em MP3 e guarda tudo num banco SQLite, com histórico, tags e estatísticas.
 
+<p>
+  <img src="docs/inicio-claro.png" width="260" alt="Tela inicial no tema claro">
+  <img src="docs/inicio-escuro.png" width="260" alt="Tela inicial no tema escuro">
+</p>
+
 **Autoria:** modelagem do banco e consultas SQL feitas por mim, com orientação de IA durante o estudo. App Android desenvolvido com IA.
+
+## O que ele faz
+
+- Baixa vídeos por link, também pelo menu Compartilhar
+- Converte vídeos do celular em MP3
+- Guarda histórico com busca e tags
+- Mostra estatísticas calculadas em SQL
+- Tema claro ou escuro
+- Atualiza pelo próprio app, buscando nas [Releases](https://github.com/miguelnvsilva/baixavideo/releases)
 
 ## Banco de dados
 

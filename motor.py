@@ -21,3 +21,5 @@ with zipfile.ZipFile("assets/ytdlp", "w", zipfile.ZIP_DEFLATED) as z:
         for r, ds, fs in os.walk(f"{pk}/{p}"):
             ds[:] = [x for x in ds if x != "__pycache__"]
             for f in fs: c = os.path.join(r, f); z.write(c, os.path.relpath(c, pk))
+with open(f"{pk}/yt_dlp/version.py") as v, open("assets/ytdlp.versao", "w") as s:
+    s.write(next(l.split("'")[1] for l in v if l.startswith("__version__")))

@@ -53,7 +53,7 @@ public class Servico extends Service {
         }
     }
 
-    private Notification.Builder notificacao(String titulo, String texto) {
+    private Notification.Builder notificacao(Tarefa t, String titulo, String texto) {
         Notification.Builder b;
         if (Build.VERSION.SDK_INT >= 26) {
             try {
@@ -63,7 +63,7 @@ public class Servico extends Service {
             b = new Notification.Builder(this);
         }
         PendingIntent abrir = PendingIntent.getActivity(this, 0,
-                new Intent(this, Tela.class).setAction(Intent.ACTION_MAIN), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+                new Intent(this, t.origem != null ? ConverterTela.class : BaixarTela.class).setAction(Intent.ACTION_MAIN), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         return b.setSmallIcon(R.drawable.seta).setContentTitle(titulo).setContentText(texto).setContentIntent(abrir);
     }
 
@@ -77,7 +77,7 @@ public class Servico extends Service {
         }
         final Tarefa t = achada;
         pendentes++;
-        startForeground(1, notificacao("BaixaVideo", "Preparando…").setOngoing(true).build());
+        startForeground(1, notificacao(t, "BaixaVideo", "Preparando…").setOngoing(true).build());
         acordado.acquire(60 * 60 * 1000L);
         FILA.execute(new Runnable() {
             @Override public void run() {
@@ -92,7 +92,7 @@ public class Servico extends Service {
 
     private void terminou(Tarefa t) {
         if (t.estado != Tarefa.CANCELADO)
-            notif.notify(100 + t.id, notificacao(t.estado == Tarefa.PRONTO ? (t.origem != null ? "MP3 pronto" : "Download pronto")
+            notif.notify(100 + t.id, notificacao(t, t.estado == Tarefa.PRONTO ? (t.origem != null ? "MP3 pronto" : "Download pronto")
                             : t.origem != null ? "Não consegui converter" : "Não consegui baixar",
                     t.estado == Tarefa.PRONTO ? t.titulo : t.erro).setAutoCancel(true).build());
         if (--pendentes == 0) {
@@ -216,7 +216,7 @@ public class Servico extends Service {
         long agora = SystemClock.elapsedRealtime();
         if (agora - ultimaNotif < 1000) return;
         ultimaNotif = agora;
-        notif.notify(1, notificacao(t.origem != null ? "Convertendo vídeo" : "Baixando vídeo", t.status()).setOngoing(true)
+        notif.notify(1, notificacao(t, t.origem != null ? "Convertendo vídeo" : "Baixando vídeo", t.status()).setOngoing(true)
                 .setProgress(100, (int) Math.max(0, t.pct), t.pct < 0).build());
     }
 

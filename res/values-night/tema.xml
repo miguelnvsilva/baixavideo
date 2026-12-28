@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-<color name="fundo">#111713</color><color name="cartao">#1A221D</color><color name="texto">#E8EFE9</color><color name="suave">#9BAB9F</color>
-<color name="linha">#334039</color><color name="destaque">#4FD08F</color><color name="sobre">#06170E</color><color name="erro">#FF9A90</color>
+<color name="fundo">#000000</color><color name="cartao">#161618</color><color name="texto">#F5F5F5</color><color name="suave">#A3A3AA</color>
+<color name="linha">#2B2B2F</color><color name="destaque">#FFFFFF</color><color name="sobre">#000000</color><color name="erro">#FF8A80</color>
 <style name="Tema" parent="@android:style/Theme.Material.NoActionBar">
 <item name="android:windowBackground">@color/fundo</item><item name="android:colorAccent">@color/destaque</item>
 <item name="android:statusBarColor">@color/fundo</item><item name="android:navigationBarColor">#000000</item>

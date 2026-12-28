@@ -16,7 +16,7 @@ import java.util.Random;
 final class Mascote extends LinearLayout {
     private static final int DORMINDO = R.drawable.play_dormindo, CORRENDO = R.drawable.play_correndo, FELIZ = R.drawable.play_feliz,
             TRISTE = R.drawable.play_triste, REI = R.drawable.play_rei;
-    private static final String[] FALAS = {"Miau!", "Oi! Eu sou o Play.", "Cole um link e eu busco o vídeo.", "Carinho eu aceito. Link também.",
+    private static final String[] FALAS = {"Miau!", "Oi! Eu sou o Play.", "Cole um link e eu vou buscar.", "Carinho eu aceito. Link também.",
             "Meça suas ações, parça.", "Trabalho em troca de sachê.", "Estou de olho nos seus downloads.", "Aceito doações em sachê.",
             "Tem uma ideia? Conte em Configurações, Sugestão."};
     private final Base tela;
@@ -82,7 +82,7 @@ final class Mascote extends LinearLayout {
         else if (ganhou != null) mostrar(REI, "Conquistamos o ícone " + ganhou + "! Veja em Ícones.");
         else if (ultima != null && ultima.estado == Tarefa.ERRO) mostrar(TRISTE, "Algo deu errado. Vamos tentar de novo?");
         else if (ultima != null) mostrar(FELIZ, "Prontinho!");
-        else if (hoje > 0) mostrar(FELIZ, hoje == 1 ? "Já baixamos 1 vídeo hoje!" : "Já baixamos " + hoje + " vídeos hoje!");
+        else if (hoje > 0) mostrar(FELIZ, hoje == 1 ? "1 download hoje!" : hoje + " downloads hoje!");
         else mostrar(DORMINDO, "Zzz… cole um link para me acordar.");
     }
 

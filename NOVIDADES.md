@@ -1,10 +1,8 @@
 ## Novidades
 
-- **Baixar só o áudio** agora tem botão próprio, e aparece também no Compartilhar.
-- **Áudio do WhatsApp em MP3:** segure o áudio, toque em Compartilhar e escolha o BaixaVideo.
-- **Limpar histórico com duas opções:** só a lista, que mantém as estatísticas, ou apagar tudo.
-- **Textos revisados:** mensagens mais claras em todo o app.
-- **Caixas de aviso novas**, no mesmo visual do resto do app.
+- **Figurinhas do Play no WhatsApp:** em Configurações, Figurinhas, um botão adiciona o pacote com 12.
+- **Link de som do TikTok:** o app encontra um vídeo que usa o som, de preferência o original, e baixa o áudio em MP3.
+- **Aviso certo quando o som não abre**, em vez de mandar atualizar o motor.
 
 O histórico e os arquivos continuam no lugar ao atualizar.
 

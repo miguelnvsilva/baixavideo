@@ -282,6 +282,41 @@ final class Comando {
         }
     }
 
+    private static final Pattern SOM = Pattern.compile("(?i)^https?://(?:www\\.|m\\.)?tiktok\\.com/(?:embed/)?music/(?:[^/?#]*-)?(\\d{10,})/?(?:[?#].*)?$");
+    private static final Pattern VIDEO_TIKTOK = Pattern.compile("video/(\\d{15,20})"), ID_TIKTOK = Pattern.compile("\"id\":\"(\\d{18,20})\"");
+
+    /** Link de som do TikTok, ou link curto, que pode levar a um. */
+    static boolean podeSerSom(String link) {
+        return idDoSom(link) != null || link.matches("(?i)^https?://(?:(?:vm|vt)\\.tiktok\\.com|(?:www\\.|m\\.)?tiktok\\.com/t)/.*");
+    }
+
+    static String idDoSom(String link) {
+        Matcher m = SOM.matcher(link);
+        return m.matches() ? m.group(1) : null;
+    }
+
+    /** Ate tres videos que usam o som. O original vem primeiro: som e video nascem juntos, e a data faz parte do id. */
+    static List<String> videosDoSom(String html, String som) {
+        html = html.replace("\\\"", "\"").replaceAll("(?i)\\\\u002f", "/").replace("\\/", "/");
+        java.util.LinkedHashSet<String> ids = new java.util.LinkedHashSet<String>();
+        for (Pattern p : new Pattern[] {VIDEO_TIKTOK, ID_TIKTOK}) {
+            if (!ids.isEmpty()) break;
+            Matcher m = p.matcher(html);
+            while (m.find()) if (!m.group(1).equals(som)) ids.add(m.group(1));
+        }
+        java.math.BigInteger s = new java.math.BigInteger(som), perto = java.math.BigInteger.valueOf(86400L << 32); // um dia
+        String original = null;
+        for (String i : ids) {
+            java.math.BigInteger d = new java.math.BigInteger(i).subtract(s).abs();
+            if (d.compareTo(perto) < 0) { perto = d; original = i; }
+        }
+        List<String> r = new ArrayList<String>();
+        if (original != null) r.add(original);
+        for (String i : ids) if (r.size() < 3 && !i.equals(original)) r.add(i);
+        for (int i = 0; i < r.size(); i++) r.set(i, "https://www.tiktok.com/@_/video/" + r.get(i));
+        return r;
+    }
+
     static String explicar(String erro) {
         String t = erro.toLowerCase();
         if (t.contains("unsupported url")) return "Nenhum vídeo encontrado neste link. Confira se é o link do vídeo, e não do perfil.";
@@ -289,6 +324,7 @@ final class Comando {
         if (t.contains("no space left")) return "Não há espaço suficiente no celular.";
         if (tem(t, "resolve host", "no address associated", "name resolution", "timed out", "connection", "unreachable"))
             return "Falha de conexão. Verifique sua internet e tente de novo.";
+        if (t.contains("som do tiktok")) return "Este link é de um som, e não foi possível abrir o áudio. Abra um vídeo que use o som e copie o link do vídeo.";
         if (tem(t, "log in", "login", "sign in", "cookies", "private", "authentication"))
             return "Este vídeo exige login. O app baixa apenas vídeos públicos.";
         if (tem(t, "no video")) return "Esta publicação não tem vídeo.";

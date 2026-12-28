@@ -169,7 +169,20 @@ public class Servico extends Service {
     }
 
     private File baixar(Tarefa t, Motor motor, File pasta) throws Exception {
-        Process p = motor.baixar(t.url, t.qualidade, pasta);
+        List<String> doSom = Som.videos(this, t.url, t);
+        if (doSom == null) return baixar(t, t.url, motor, pasta);
+        t.qualidade = "mp3";
+        IOException falha = null;
+        for (String v : doSom) {
+            if (t.cancelar) break;
+            try { return baixar(t, v, motor, pasta); }
+            catch (IOException e) { falha = e; Pacote.apagar(pasta); pasta.mkdirs(); }
+        }
+        throw new IOException("som do TikTok: " + (falha == null ? "nenhum vídeo na página do som" : falha.getMessage()));
+    }
+
+    private File baixar(Tarefa t, String url, Motor motor, File pasta) throws Exception {
+        Process p = motor.baixar(url, t.qualidade, pasta);
         BufferedReader r = acompanhar(t, p);
         String l, ultima = "", erro = "";
         while ((l = r.readLine()) != null) {

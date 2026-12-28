@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="br.miguel.baixavideo"
-    android:versionCode="21" android:versionName="1.12">
+    android:versionCode="23" android:versionName="1.13">
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="33" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -125,6 +125,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+        <activity android:name=".FigurinhasTela" android:exported="false" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" />
+        <!-- o WhatsApp le as figurinhas por aqui -->
+        <provider android:name=".Figurinhas" android:authorities="br.miguel.baixavideo.figurinhas" android:exported="true"
+            android:readPermission="com.whatsapp.sticker.READ" />
         <receiver android:name=".Instalacao" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />

@@ -75,6 +75,9 @@ public class Configuracoes extends Base {
                 mascote.setText(agora ? "Visível" : "Oculto");
             }
         });
+        clique(linha(R.drawable.figurinha, 3, "Figurinhas", "Play no WhatsApp"), new Runnable() {
+            @Override public void run() { ir(FigurinhasTela.class); }
+        });
         clique(linha(R.drawable.conversa, 2, "Sugestão", "Envie sua ideia"), new Runnable() {
             @Override public void run() { abrir(new Intent(Intent.ACTION_VIEW, Uri.parse(SUGESTOES + Uri.encode(Atualizador.instalada(Configuracoes.this))))); }
         });

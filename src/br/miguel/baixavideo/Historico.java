@@ -14,8 +14,10 @@ import java.io.*;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /** Banco do app. As tabelas estao em assets/banco.sql e as estatisticas em assets/consultas.sql. */
 final class Historico extends SQLiteOpenHelper {
@@ -311,57 +313,76 @@ final class Historico extends SQLiteOpenHelper {
         }
     }
 
+    /** Liga de novo os itens que ficaram sem arquivo. Devolve quantos continuam sem. */
+    synchronized int procurarPerdidos() {
+        SQLiteDatabase db = getWritableDatabase();
+        religar(db);
+        versao++;
+        return (int) numero(db, "SELECT count(*) FROM arquivo WHERE uri IS NULL");
+    }
+
     /**
-     * Em outro celular, o mesmo endereco pode ser de outro video. Confere cada um pelo nome e tamanho,
-     * procura de novo na pasta BaixaVideo e, se nao achar, deixa o arquivo sem endereco.
+     * Em outro celular, ou depois de reinstalar, o mesmo endereco pode ser de outro video. Confere cada um,
+     * procura de novo na pasta BaixaVideo e, se nao achar, deixa o item sem endereco.
      */
     private void religar(SQLiteDatabase db) {
-        Cursor c = db.rawQuery("SELECT id, nome, tipo_arquivo, tamanho_mb, uri FROM arquivo WHERE uri IS NOT NULL", null);
-        List<Object[]> trocar = new ArrayList<Object[]>();
+        Set<String> usados = new HashSet<String>();
+        List<Object[]> perdidos = new ArrayList<Object[]>();
+        Cursor c = db.rawQuery("SELECT id, nome, tipo_arquivo, tamanho_mb, uri FROM arquivo ORDER BY id", null);
         try {
             while (c.moveToNext()) {
-                if (mesmo(Uri.parse(c.getString(4)), c.getString(1), c.getDouble(3))) continue;
-                Uri achado = "outro".equals(c.getString(2)) ? null : procurar("video".equals(c.getString(2))
-                        ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, c.getString(1), c.getDouble(3));
-                trocar.add(new Object[] {achado == null ? null : achado.toString(), c.getLong(0)});
+                String nome = c.getString(1), uri = c.getString(4);
+                double mb = c.getDouble(3);
+                Object[] achado = uri == null ? null : midia(Uri.parse(uri));
+                if (achado != null && Comando.pontos((String) achado[0], (Long) achado[1], nome, mb) > 0) usados.add(uri);
+                else perdidos.add(new Object[] {c.getLong(0), nome, c.getString(2), mb});
             }
         } finally {
             c.close();
         }
-        for (Object[] t : trocar) db.execSQL("UPDATE arquivo SET uri = ? WHERE id = ?", t);
+        if (perdidos.isEmpty()) return;
+        List<Object[]> videos = pasta(MediaStore.Video.Media.EXTERNAL_CONTENT_URI), audios = pasta(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI);
+        for (Object[] p : perdidos) {
+            String melhor = null;
+            int pontos = 0;
+            for (Object[] m : "video".equals(p[2]) ? videos : "audio".equals(p[2]) ? audios : new ArrayList<Object[]>()) {
+                int n = Comando.pontos((String) m[0], (Long) m[1], (String) p[1], (Double) p[3]);
+                if (n > pontos && !usados.contains(m[2])) { pontos = n; melhor = (String) m[2]; }
+            }
+            if (melhor != null) usados.add(melhor);
+            db.execSQL("UPDATE arquivo SET uri = ? WHERE id = ?", new Object[] {melhor, p[0]});
+        }
     }
 
-    private static boolean bate(Cursor c, String nome, double mb) {
-        String n = c.getString(0);
-        return n != null && n.startsWith(nome) && Math.abs(c.getLong(1) / 1048576.0 - mb) < 0.02;
-    }
-
-    private boolean mesmo(Uri u, String nome, double mb) {
+    /** {nome, tamanho} ou null. */
+    private Object[] midia(Uri u) {
         try {
             Cursor c = ctx.getContentResolver().query(u, new String[] {"_display_name", "_size"}, null, null, null);
-            if (c == null) return false;
+            if (c == null) return null;
             try {
-                return c.moveToFirst() && bate(c, nome, mb);
+                return c.moveToFirst() ? new Object[] {c.getString(0), c.getLong(1)} : null;
             } finally {
                 c.close();
             }
         } catch (RuntimeException semAcesso) {
-            return false;
+            return null;
         }
     }
 
-    private Uri procurar(Uri colecao, String nome, double mb) {
+    /** {nome, tamanho, endereco} de cada arquivo da pasta BaixaVideo. */
+    private List<Object[]> pasta(Uri colecao) {
+        List<Object[]> r = new ArrayList<Object[]>();
         try {
             Cursor c = ctx.getContentResolver().query(colecao, new String[] {"_display_name", "_size", "_id"},
                     "_data LIKE ?", new String[] {"%/BaixaVideo/%"}, null);
-            if (c == null) return null;
+            if (c == null) return r;
             try {
-                while (c.moveToNext()) if (bate(c, nome, mb)) return ContentUris.withAppendedId(colecao, c.getLong(2));
+                while (c.moveToNext()) r.add(new Object[] {c.getString(0), c.getLong(1), ContentUris.withAppendedId(colecao, c.getLong(2)).toString()});
             } finally {
                 c.close();
             }
         } catch (RuntimeException semAcesso) { }
-        return null;
+        return r;
     }
 
     /** Primeira linha: nomes das colunas. */

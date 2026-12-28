@@ -176,10 +176,32 @@ public class HistoricoTela extends Base {
                 return true;
             }
         } catch (Exception sumiu) { }
-        new AlertDialog.Builder(this).setMessage("Esse arquivo não está mais no celular.")
-                .setPositiveButton("Tirar do histórico", new DialogInterface.OnClickListener() {
+        new AlertDialog.Builder(this).setTitle("Não achei esse arquivo")
+                .setMessage("Ele pode ter sido apagado ou movido. Se ainda estiver na pasta BaixaVideo, toque em Procurar.")
+                .setPositiveButton("Procurar", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        comMidia(new Runnable() { @Override public void run() { procurar(); } });
+                    }
+                }).setNeutralButton("Tirar da lista", new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) { Historico.de(HistoricoTela.this).remover(i.id); carregar(); }
                 }).setNegativeButton("Fechar", null).show();
         return false;
+    }
+
+    private void procurar() {
+        final Context app = getApplicationContext();
+        Servico.FILA.execute(new Runnable() {
+            @Override public void run() {
+                String m;
+                try {
+                    int n = Historico.de(app).procurarPerdidos();
+                    m = n == 0 ? "Achei todos os arquivos" : n == 1 ? "Falta 1 arquivo, que não está mais no celular" : "Faltam " + n + " arquivos, que não estão mais no celular";
+                } catch (RuntimeException e) {
+                    m = "Não consegui procurar: " + e.getMessage();
+                }
+                final String msg = m;
+                runOnUiThread(new Runnable() { @Override public void run() { aviso(msg); carregar(); } });
+            }
+        });
     }
 }

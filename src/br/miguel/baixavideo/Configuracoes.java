@@ -36,7 +36,7 @@ public class Configuracoes extends Base {
         clique(qual, new Runnable() {
             @Override public void run() {
                 escolher("Qualidade padrão", Comando.NOMES, qualidade(), new Escolha() {
-                    @Override public void feita(int i) { prefs.edit().putInt("qualidade", i).apply(); qual.setText(Comando.NOMES[i]); }
+                    @Override public void feita(int i) { guardarQualidade(i); qual.setText(Comando.NOMES[i]); }
                 });
             }
         });
@@ -71,9 +71,11 @@ public class Configuracoes extends Base {
             backup(u, true);
         } else if (cod == ABRIR) {
             new AlertDialog.Builder(this).setTitle("Restaurar este backup?")
-                    .setMessage("O histórico, as tags e as estatísticas de agora serão substituídos. Os vídeos do celular não mudam.")
+                    .setMessage("O histórico, as tags e as estatísticas de agora serão substituídos. Os vídeos do celular não mudam. Se o Android pedir acesso aos vídeos, é para achar os arquivos do histórico.")
                     .setPositiveButton("Restaurar", new DialogInterface.OnClickListener() {
-                        @Override public void onClick(DialogInterface x, int w) { backup(u, false); }
+                        @Override public void onClick(DialogInterface x, int w) {
+                            comMidia(new Runnable() { @Override public void run() { backup(u, false); } });
+                        }
                     }).setNegativeButton("Cancelar", null).show();
         }
     }

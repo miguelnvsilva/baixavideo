@@ -46,7 +46,7 @@ public class BaixarTela extends ComTarefas {
         qual.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 escolher("Qualidade", Comando.NOMES, qualidade(), new Escolha() {
-                    @Override public void feita(int i) { prefs.edit().putInt("qualidade", i).apply(); mostrarQualidade(); }
+                    @Override public void feita(int i) { guardarQualidade(i); mostrarQualidade(); }
                 });
             }
         });

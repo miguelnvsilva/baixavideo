@@ -23,7 +23,7 @@ abstract class Base extends Activity {
     SharedPreferences prefs;
     LinearLayout col;
     private int temaUsado;
-    private Runnable esperandoPermissao;
+    private Runnable esperandoPermissao, depoisDaMidia;
 
     private static int tema(Context c) { return c.getSharedPreferences("app", MODE_PRIVATE).getInt("tema", 0); }
 
@@ -90,7 +90,15 @@ abstract class Base extends Activity {
         }).setNegativeButton("Cancelar", null).show();
     }
 
-    int qualidade() { return Math.min(prefs.getInt("qualidade", 0), Comando.NOMES.length - 1); }
+    int qualidade() {
+        // ate a 1.4 era guardada a posicao na lista, que mudou de ordem na 1.5
+        String[] antiga = {"1080", "max", "720", "480", "mp3"};
+        String q = prefs.getString("qual", antiga[Math.max(0, Math.min(prefs.getInt("qualidade", 0), 4))]);
+        for (int i = 0; i < Comando.QUALIDADES.length; i++) if (Comando.QUALIDADES[i].equals(q)) return i;
+        return 1;
+    }
+
+    void guardarQualidade(int i) { prefs.edit().putString("qual", Comando.QUALIDADES[i]).apply(); }
 
     void copiar(String nome, String s) {
         ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText(nome, s));
@@ -121,13 +129,30 @@ abstract class Base extends Activity {
         return true;
     }
 
+    /** Depois de reinstalar ou restaurar em outro celular, os videos antigos so aparecem com esta permissao. */
+    void comMidia(Runnable acao) {
+        String[] ps = Build.VERSION.SDK_INT >= 33
+                ? new String[] {"android.permission.READ_MEDIA_VIDEO", "android.permission.READ_MEDIA_AUDIO"}
+                : new String[] {"android.permission.READ_EXTERNAL_STORAGE"};
+        boolean falta = false;
+        for (String p : ps) falta |= falta(p);
+        if (!falta) { acao.run(); return; }
+        depoisDaMidia = acao;
+        requestPermissions(ps, 3);
+    }
+
     boolean falta(String p) { return checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED; }
 
-    @Override public void onRequestPermissionsResult(int cod, String[] ps, int[] r) {
+    @Override public void onRequestPermissionsResult(int cod, String[] ps, int[] resp) {
+        if (cod == 3 && depoisDaMidia != null) { // com ou sem permissao, continua
+            Runnable r = depoisDaMidia;
+            depoisDaMidia = null;
+            r.run();
+        }
         if (cod != 1) return;
         Runnable acao = esperandoPermissao;
         esperandoPermissao = null;
-        if (r.length > 0 && r[0] == PackageManager.PERMISSION_GRANTED && acao != null) acao.run();
+        if (resp.length > 0 && resp[0] == PackageManager.PERMISSION_GRANTED && acao != null) acao.run();
         else aviso("Sem essa permissão não consigo salvar o vídeo");
     }
 

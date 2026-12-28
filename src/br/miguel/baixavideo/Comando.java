@@ -8,8 +8,8 @@ import java.util.regex.Pattern;
 
 /** Monta os argumentos do yt-dlp e interpreta a saida. Java puro, sem Android, para poder testar no PC. */
 final class Comando {
-    static final String[] QUALIDADES = {"1080", "max", "720", "480", "mp3"};
-    static final String[] NOMES = {"Até 1080p", "Máxima", "Até 720p", "Até 480p", "Só áudio (MP3)"};
+    static final String[] QUALIDADES = {"max", "1080", "720", "480", "mp3"};
+    static final String[] NOMES = {"Máxima", "Até 1080p", "Até 720p", "Até 480p", "Só áudio (MP3)"};
     private static final String MARCA = "@@BV|";
     private static final Pattern LINK = Pattern.compile("https?://\\S+");
 
@@ -18,7 +18,9 @@ final class Comando {
     static String acharLink(String texto) {
         if (texto == null) return null;
         Matcher m = LINK.matcher(texto);
-        return m.find() ? m.group() : null;
+        if (!m.find()) return null;
+        // link colado duas vezes seguidas, sem espaco: fica so com o primeiro
+        return m.group().split("(?<=\\w)(?=https?://)")[0];
     }
 
     static List<String> args(String url, String qualidade, String pasta, String cache, String ffmpeg, String qjs) {
@@ -98,6 +100,16 @@ final class Comando {
         return r;
     }
 
+    /** Quanto um arquivo do celular parece ser o item do historico: 3 nome e tamanho, 2 so tamanho, 1 so nome, 0 nao e. */
+    static int pontos(String arquivo, long bytes, String nome, double mb) {
+        // o Android pode por " (1)" no fim e trocar simbolos por _, entao compara so letras e numeros
+        String a = arquivo == null ? "" : arquivo.replaceFirst("\\.[^.]*$", "").replaceFirst(" \\(\\d+\\)$", "");
+        String x = a.replaceAll("[^\\p{L}\\p{N}]", ""), y = nome.replaceFirst(" \\(\\d+\\)$", "").replaceAll("[^\\p{L}\\p{N}]", "");
+        boolean mesmoNome = !y.isEmpty() && x.equals(y);
+        boolean mesmoTamanho = bytes > 0 && Math.abs(bytes / 1048576.0 - mb) < 0.006;
+        return mesmoNome && mesmoTamanho ? 3 : mesmoTamanho ? 2 : mesmoNome ? 1 : 0;
+    }
+
     /** Compara versoes como "v1.10" e "1.9". */
     static boolean maisNova(String nova, String atual) {
         String[] a = nova.replaceAll("[^0-9.]", "").split("\\."), b = atual.replaceAll("[^0-9.]", "").split("\\.");
@@ -155,7 +167,8 @@ final class Comando {
         if (tem(t, "log in", "login", "sign in", "cookies", "private", "authentication"))
             return "O site pediu login. Este app só baixa vídeo público.";
         if (tem(t, "no video")) return "Essa publicação não tem vídeo.";
-        if (tem(t, "unavailable", "404", "not available", "removed")) return "Vídeo apagado ou bloqueado na sua região.";
+        if (t.contains("404")) return "Não existe nada nesse link. Veja se ele foi copiado inteiro.";
+        if (tem(t, "unavailable", "not available", "removed")) return "Vídeo apagado ou bloqueado na sua região.";
         return "Não deu certo. Toque em Atualizar motor e tente de novo.";
     }
 

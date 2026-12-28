@@ -248,9 +248,9 @@ final class Historico extends SQLiteOpenHelper {
         return (int) numero(getWritableDatabase(), "SELECT COUNT(*) FROM download WHERE status = 'ok' AND date(data_hora) = date('now', 'localtime')");
     }
 
-    /** {link, data} de cada download que deu certo, do mais novo para o mais antigo. */
+    /** {link, data, qualidade} de cada download que deu certo, do mais novo para o mais antigo. */
     List<String[]> baixados() {
-        return linhas(getWritableDatabase(), "SELECT link, data_hora FROM download WHERE status = 'ok' ORDER BY data_hora DESC");
+        return linhas(getWritableDatabase(), "SELECT link, data_hora, qualidade FROM download WHERE status = 'ok' ORDER BY data_hora DESC");
     }
 
     /** {id, nome, quantos arquivos}, em ordem alfabetica. */

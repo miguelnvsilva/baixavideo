@@ -2,6 +2,7 @@ package br.miguel.baixavideo;
 
 import android.app.AlertDialog;
 import android.content.*;
+import android.graphics.Typeface;
 import android.os.*;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -14,21 +15,26 @@ import java.util.List;
 
 public class BaixarTela extends ComTarefas {
     private EditText campo;
-    private Button qual;
+    private Button qual, baixar;
+    private LinearLayout video, audio;
     private Mascote play;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        cabecalho("Baixar vídeo");
+        cabecalho("Baixar");
         col.addView(texto("Cole um ou vários links, ou use Compartilhar direto no app do vídeo.", 15, R.color.suave), margem(4));
 
         play = new Mascote(this);
         col.addView(play, margem(12));
+        LinearLayout tipos = new LinearLayout(this);
+        video = tipo(tipos, R.drawable.play, "Vídeo", false);
+        audio = tipo(tipos, R.drawable.musica, "Áudio (MP3)", true);
+        col.addView(tipos, margem(12));
         LinearLayout caixa = new LinearLayout(this);
         caixa.setGravity(Gravity.CENTER_VERTICAL);
         caixa.setBackground(fundo(R.color.cartao, R.color.linha));
         campo = new EditText(this);
-        campo.setHint("Cole o link do vídeo");
+        campo.setHint("Cole o link aqui");
         campo.setTextColor(getColor(R.color.texto));
         campo.setHintTextColor(getColor(R.color.suave));
         campo.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
@@ -59,45 +65,87 @@ public class BaixarTela extends ComTarefas {
         qual.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 escolher("Qualidade", Comando.NOMES, qualidade(), new Escolha() {
-                    @Override public void feita(int i) { guardarQualidade(i); mostrarQualidade(); }
+                    @Override public void feita(int i) { guardarQualidade(i); mostrarEscolhas(); }
                 });
             }
         });
-        Button baixar = botao("Baixar", true);
+        baixar = botao("", true);
         baixar.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { baixar(campo.getText().toString()); }
         });
         LinearLayout linha = new LinearLayout(this);
-        linha.addView(qual, new LinearLayout.LayoutParams(0, dp(52), 1));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(52), 1);
-        p.leftMargin = dp(12);
+        p.rightMargin = dp(12);
+        linha.addView(qual, p);
+        p = new LinearLayout.LayoutParams(0, dp(52), 1);
         linha.addView(baixar, p);
         col.addView(linha, margem(12));
-        mostrarQualidade();
+        mostrarEscolhas();
         pronto(b);
     }
 
-    @Override protected void onResume() { super.onResume(); play.conferir(); mostrarQualidade(); }
+    @Override protected void onResume() { super.onResume(); play.conferir(); mostrarEscolhas(); }
 
-    private void mostrarQualidade() { qual.setText(Comando.NOMES[qualidade()]); }
+    /** Botao que escolhe entre video e audio. */
+    private LinearLayout tipo(LinearLayout onde, int icone, String nome, final boolean ehAudio) {
+        LinearLayout l = new LinearLayout(this);
+        l.setGravity(Gravity.CENTER);
+        ImageView i = new ImageView(this);
+        i.setImageResource(icone);
+        l.addView(i, new LinearLayout.LayoutParams(dp(24), dp(24)));
+        TextView t = texto(nome, 16, R.color.texto);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setPadding(dp(8), 0, 0, 0);
+        l.addView(t);
+        l.setFocusable(true);
+        l.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { guardarAudio(ehAudio); mostrarEscolhas(); }
+        });
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(56), 1);
+        if (ehAudio) p.leftMargin = dp(12);
+        onde.addView(l, p);
+        return l;
+    }
+
+    private void pintar(LinearLayout l, boolean sim) {
+        int cor = getColor(sim ? R.color.sobre : R.color.texto);
+        l.setBackground(toque(sim ? fundo(R.color.destaque, R.color.destaque) : fundo(R.color.cartao, R.color.linha)));
+        ((ImageView) l.getChildAt(0)).setColorFilter(cor);
+        ((TextView) l.getChildAt(1)).setTextColor(cor);
+        l.setSelected(sim);
+    }
+
+    private void mostrarEscolhas() {
+        boolean a = soAudio();
+        pintar(video, !a);
+        pintar(audio, a);
+        qual.setText(Comando.NOMES[qualidade()]);
+        qual.setVisibility(a ? View.GONE : View.VISIBLE);
+        baixar.setText(a ? "Baixar áudio" : "Baixar vídeo");
+    }
+
+    private String escolhida() { return soAudio() ? "mp3" : Comando.QUALIDADES[qualidade()]; }
 
     @Override boolean minha(Tarefa t) { return t.origem == null; }
     @Override void repetir(Tarefa t) {
         List<String> l = new ArrayList<String>();
         l.add(t.url);
-        comecar(l);
+        comecar(l, t.qualidade);
     }
 
-    /** Veio do menu Compartilhar: ja comeca, na qualidade escolhida. */
+    /** Veio do menu Compartilhar, por "Baixar vídeo" ou "Baixar áudio": ja comeca. */
     @Override void receber(Intent i) {
-        if (i != null && Intent.ACTION_SEND.equals(i.getAction())) baixar(i.getStringExtra(Intent.EXTRA_TEXT));
+        if (i == null || !Intent.ACTION_SEND.equals(i.getAction())) return;
+        guardarAudio(i.getComponent() != null && i.getComponent().getClassName().endsWith(".BaixarAudio"));
+        mostrarEscolhas();
+        baixar(i.getStringExtra(Intent.EXTRA_TEXT));
     }
 
     private void baixar(String entrada) {
         List<String> links = Comando.acharLinks(entrada);
         if (links.isEmpty()) { aviso("Cole um link que comece com http"); return; }
         for (Tarefa t : Servico.TAREFAS)
-            if (t.url != null && !t.acabou())
+            if (t.url != null && !t.acabou() && "mp3".equals(t.qualidade) == soAudio())
                 for (int i = links.size() - 1; i >= 0; i--) if (Comando.chave(links.get(i)).equals(Comando.chave(t.url))) links.remove(i);
         if (links.isEmpty()) { aviso("Este link já está na fila"); return; }
         conferirRepetidos(links);
@@ -109,11 +157,11 @@ public class BaixarTela extends ComTarefas {
         String quando = null;
         for (String l : links) {
             String achou = null, chave = Comando.chave(l);
-            for (String[] a : antes) if (achou == null && Comando.chave(a[0]).equals(chave)) achou = a[1];
+            for (String[] a : antes) if (achou == null && "mp3".equals(a[2]) == soAudio() && Comando.chave(a[0]).equals(chave)) achou = a[1];
             if (achou == null) novos.add(l); else quando = achou;
         }
         int rep = links.size() - novos.size();
-        if (rep == 0) { comecar(links); return; }
+        if (rep == 0) { comecar(links, escolhida()); return; }
         AlertDialog.Builder d = new AlertDialog.Builder(this).setNegativeButton("Cancelar", null);
         if (Mascote.ligado(this)) {
             ImageView v = new ImageView(this);
@@ -125,22 +173,22 @@ public class BaixarTela extends ComTarefas {
             d.setView(f);
         }
         if (links.size() == 1) {
-            d.setTitle("Vídeo já baixado").setMessage("Você baixou este vídeo em " + quando.substring(8, 10) + "/" + quando.substring(5, 7) + " às " + quando.substring(11, 16) + ".");
+            d.setTitle(soAudio() ? "Áudio já baixado" : "Vídeo já baixado").setMessage("Você baixou este link em " + quando.substring(8, 10) + "/" + quando.substring(5, 7) + " às " + quando.substring(11, 16) + ".");
         } else {
             d.setTitle("Links repetidos").setMessage((rep == 1 ? "1 dos " : rep + " dos ") + links.size() + " links já foram baixados.");
             if (!novos.isEmpty()) d.setNeutralButton("Apenas os novos", new DialogInterface.OnClickListener() {
-                @Override public void onClick(DialogInterface x, int w) { comecar(novos); }
+                @Override public void onClick(DialogInterface x, int w) { comecar(novos, escolhida()); }
             });
         }
         d.setPositiveButton(links.size() == 1 ? "Baixar de novo" : "Baixar todos", new DialogInterface.OnClickListener() {
-            @Override public void onClick(DialogInterface x, int w) { comecar(links); }
+            @Override public void onClick(DialogInterface x, int w) { comecar(links, escolhida()); }
         }).show();
     }
 
-    private void comecar(final List<String> links) {
-        if (!permissoes(new Runnable() { @Override public void run() { comecar(links); } })) return;
-        for (String l : links) Servico.baixar(this, l, Comando.QUALIDADES[qualidade()]);
-        if (links.size() > 1) aviso(links.size() + " vídeos na fila");
+    private void comecar(final List<String> links, final String qualidade) {
+        if (!permissoes(new Runnable() { @Override public void run() { comecar(links, qualidade); } })) return;
+        for (String l : links) Servico.baixar(this, l, qualidade);
+        if (links.size() > 1) aviso(links.size() + " downloads na fila");
         campo.setText("");
         ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(campo.getWindowToken(), 0);
         desenhar();

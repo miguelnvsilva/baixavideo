@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 /** Monta os argumentos do yt-dlp e interpreta a saida. Java puro, sem Android, para poder testar no PC. */
 final class Comando {
     static final String[] QUALIDADES = {"max", "1080", "720", "480", "mp3"};
-    static final String[] NOMES = {"Máxima", "Até 1080p", "Até 720p", "Até 480p", "Só áudio (MP3)"};
+    static final String[] NOMES = {"Máxima", "Até 1080p", "Até 720p", "Até 480p"}; // so de video; o mp3 tem botao proprio
     private static final String MARCA = "@@BV|";
     private static final Pattern LINK = Pattern.compile("https?://\\S+");
 

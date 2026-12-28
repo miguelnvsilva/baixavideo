@@ -1,5 +1,7 @@
 ## Novidades
 
+- **Baixar só o áudio** agora tem botão próprio, e aparece também no Compartilhar.
+- **Áudio do WhatsApp em MP3:** segure o áudio, toque em Compartilhar e escolha o BaixaVideo.
 - **Limpar histórico com duas opções:** só a lista, que mantém as estatísticas, ou apagar tudo.
 - **Textos revisados:** mensagens mais claras em todo o app.
 - **Caixas de aviso novas**, no mesmo visual do resto do app.

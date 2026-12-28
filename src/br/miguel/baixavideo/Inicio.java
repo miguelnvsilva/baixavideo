@@ -21,7 +21,7 @@ public class Inicio extends Base {
         play = new Mascote(this);
         col.addView(play, margem(16));
 
-        LinearLayout baixar = botaoGrande(R.drawable.seta, 5, "Baixar vídeo", "Cole um link do TikTok, YouTube, X e outros", true, BaixarTela.class);
+        LinearLayout baixar = botaoGrande(R.drawable.seta, 5, "Baixar vídeo ou áudio", "Cole um link do TikTok, Instagram, YouTube e outros", true, BaixarTela.class);
         LinearLayout.LayoutParams p = margem(16);
         baixar.setMinimumHeight(dp(128));
         col.addView(baixar, p);

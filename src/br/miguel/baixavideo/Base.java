@@ -100,9 +100,13 @@ abstract class Base extends Activity {
         // ate a 1.4 era guardada a posicao na lista, que mudou de ordem na 1.5
         String[] antiga = {"1080", "max", "720", "480", "mp3"};
         String q = prefs.getString("qual", antiga[Math.max(0, Math.min(prefs.getInt("qualidade", 0), 4))]);
-        for (int i = 0; i < Comando.QUALIDADES.length; i++) if (Comando.QUALIDADES[i].equals(q)) return i;
-        return 1;
+        for (int i = 0; i < Comando.NOMES.length; i++) if (Comando.QUALIDADES[i].equals(q)) return i;
+        return 0;
     }
+
+    /** Baixar so o som? Ate a 1.11 isso era uma das qualidades. */
+    boolean soAudio() { return prefs.getBoolean("audio", "mp3".equals(prefs.getString("qual", ""))); }
+    void guardarAudio(boolean a) { prefs.edit().putBoolean("audio", a).apply(); }
 
     void guardarQualidade(int i) { prefs.edit().putString("qual", Comando.QUALIDADES[i]).apply(); }
 

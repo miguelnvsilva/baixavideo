@@ -19,7 +19,7 @@ public class Vigia extends JobService {
             @Override public void run() {
                 boolean deNovo = false;
                 try {
-                    final Atualizador.Versao v = Atualizador.ultima();
+                    final Atualizador.Versao v = Atualizador.ultima(app);
                     final SharedPreferences prefs = getSharedPreferences("app", MODE_PRIVATE);
                     prefs.edit().putString("ultima", v.nome).putLong("olhou", System.currentTimeMillis()).apply();
                     // sem o sha nao da para conferir o arquivo; e cada versao so e tentada uma vez, para nao ficar insistindo

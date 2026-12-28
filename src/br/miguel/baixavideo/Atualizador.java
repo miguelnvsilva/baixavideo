@@ -19,7 +19,7 @@ import org.json.JSONObject;
 
 /** Procura versao nova nas Releases do GitHub, baixa o APK, confere e entrega ao instalador do Android. */
 final class Atualizador {
-    private static final int VIGIA = 7;
+    private static final int VIGIA = 7, AGORA = 8;
     static final String REPO = "miguelnvsilva/baixavideo";
 
     static final class Versao {
@@ -60,14 +60,22 @@ final class Atualizador {
 
     static boolean sozinho(Context c) { return c.getSharedPreferences("app", Context.MODE_PRIVATE).getBoolean("sozinho", true); }
 
-    /** Liga ou desliga a procura em segundo plano, a cada 12 horas e so no Wi-Fi. */
+    /** Liga ou desliga a procura em segundo plano, so no Wi-Fi: a cada 6 horas, ou a cada hora no modo dono. */
     static void agendar(Context c) {
         JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
-        boolean tem = false;
-        for (JobInfo j : js.getAllPendingJobs()) tem |= j.getId() == VIGIA;
-        if (!sozinho(c)) js.cancel(VIGIA);
-        else if (!tem) js.schedule(new JobInfo.Builder(VIGIA, new ComponentName(c, Vigia.class)).setPeriodic(12 * 3600000L)
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED).setPersisted(true).build());
+        if (!sozinho(c)) { js.cancel(VIGIA); js.cancel(AGORA); return; }
+        long cada = (dono(c) ? 1 : 6) * 3600000L;
+        for (JobInfo j : js.getAllPendingJobs()) if (j.getId() == VIGIA && j.getIntervalMillis() == cada) return;
+        js.schedule(tarefa(c, VIGIA).setPeriodic(cada).setPersisted(true).build());
+    }
+
+    /** Achou versao nova com o app aberto: baixa ja, sem esperar a proxima ronda. */
+    static void baixarAgora(Context c) {
+        if (sozinho(c)) ((JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE)).schedule(tarefa(c, AGORA).build());
+    }
+
+    private static JobInfo.Builder tarefa(Context c, int id) {
+        return new JobInfo.Builder(id, new ComponentName(c, Vigia.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED);
     }
 
     static void avisar(Context c, String titulo, String texto, Intent abrir) {
@@ -78,10 +86,30 @@ final class Atualizador {
     /** Abre a tela de atualizar ja instalando. */
     static Intent telaInstalar(Context c) { return new Intent(c, AtualizarTela.class).putExtra("instalar", true); }
 
-    static Versao ultima() throws Exception {
+    /** No modo dono entram tambem as versoes de teste, que no GitHub sao pre-releases. */
+    static boolean dono(Context c) { return c.getSharedPreferences("app", Context.MODE_PRIVATE).getBoolean("dono", false); }
+
+    static Versao ultima(Context c) throws Exception {
+        String base = "https://api.github.com/repos/" + REPO + "/releases";
+        if (!dono(c)) return ler(new JSONObject(texto(base + "/latest")));
+        Versao melhor = null;
+        JSONArray rs = new JSONArray(texto(base + "?per_page=15"));
+        for (int i = 0; i < rs.length(); i++) {
+            if (rs.getJSONObject(i).optBoolean("draft")) continue;
+            Versao v = ler(rs.getJSONObject(i));
+            if (v.url != null && (melhor == null || Comando.maisNova(v.nome, melhor.nome))) melhor = v;
+        }
+        if (melhor == null) throw new IOException("Nenhuma versão publicada.");
+        return melhor;
+    }
+
+    private static String texto(String url) throws IOException {
         ByteArrayOutputStream o = new ByteArrayOutputStream();
-        Pacote.copiar(abrir("https://api.github.com/repos/" + REPO + "/releases/latest").getInputStream(), o);
-        JSONObject j = new JSONObject(o.toString("UTF-8"));
+        Pacote.copiar(abrir(url).getInputStream(), o);
+        return o.toString("UTF-8");
+    }
+
+    private static Versao ler(JSONObject j) throws Exception {
         Versao v = new Versao();
         v.nome = j.getString("tag_name").replaceFirst("^[vV]", "");
         v.notas = j.isNull("body") ? "" : j.getString("body").trim();

@@ -45,6 +45,7 @@ public class ConquistasTela extends Base {
                 if (Comando.sha256(Comando.simples(e.toString())).equals(SEGREDO)) {
                     Historico.de(ConquistasTela.this).liberarTudo();
                     prefs.edit().putBoolean("dono", true).apply();
+                    Atualizador.agendar(ConquistasTela.this);
                     aviso("Ícones liberados e modo dono ligado!");
                     ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(busca.getWindowToken(), 0);
                     e.clear(); // chama este metodo de novo, ja vazio
@@ -61,7 +62,7 @@ public class ConquistasTela extends Base {
         col.addView(grade, margem(8));
     }
 
-    @Override protected void onResume() { super.onResume(); mostrar(); }
+    @Override protected void onResume() { super.onResume(); prefs.edit().remove("ganhou").apply(); mostrar(); }
 
     private void mostrar() {
         Historico banco = Historico.de(this);

@@ -58,7 +58,7 @@ public class AtualizarTela extends Base {
         new Thread() {
             @Override public void run() {
                 try {
-                    final Atualizador.Versao v = Atualizador.ultima();
+                    final Atualizador.Versao v = Atualizador.ultima(app);
                     runOnUiThread(new Runnable() { @Override public void run() { achou(v); } });
                 } catch (final Exception e) {
                     runOnUiThread(new Runnable() {

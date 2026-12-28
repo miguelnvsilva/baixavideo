@@ -1,9 +1,10 @@
 name: Publicar Release
 
-# Roda a cada envio para a main. Só publica se a versão do AndroidManifest.xml ainda não tiver Release.
+# Roda a cada envio: a main vira Release para todo mundo, e a teste vira pré-release, que só o modo dono recebe.
+# Só publica se a versão do AndroidManifest.xml ainda não tiver Release.
 on:
   push:
-    branches: [main]
+    branches: [main, teste]
   workflow_dispatch:
 
 permissions:
@@ -71,4 +72,4 @@ jobs:
         if: steps.versao.outputs.nova == 'sim'
         run: |
           V=${{ steps.versao.outputs.v }}
-          gh release create "v$V" BaixaVideo.apk --target "$GITHUB_SHA" --title "BaixaVideo $V" --notes-file NOVIDADES.md
+          gh release create "v$V" BaixaVideo.apk --target "$GITHUB_SHA" --title "BaixaVideo $V" --notes-file NOVIDADES.md ${{ github.ref_name != 'main' && '--prerelease' || '' }}

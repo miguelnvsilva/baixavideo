@@ -23,6 +23,38 @@ final class Comando {
         return m.group().split("(?<=\\w)(?=https?://)")[0];
     }
 
+    /** Todos os links do texto, sem repetir o mesmo video. */
+    static List<String> acharLinks(String texto) {
+        List<String> r = new ArrayList<String>(), chaves = new ArrayList<String>();
+        if (texto == null) return r;
+        for (String p : texto.replaceAll("(?=https?://)", " ").split("\\s+")) {
+            String l = p.startsWith("http") ? acharLink(p.replaceFirst("[,;]+$", "")) : null;
+            if (l == null || chaves.contains(chave(l))) continue;
+            chaves.add(chave(l));
+            r.add(l);
+        }
+        return r;
+    }
+
+    /** O mesmo video costuma vir com enderecos um pouco diferentes: tira o que nao muda o video. */
+    static String chave(String link) {
+        String s = link.replaceFirst("#.*$", "").replaceFirst("(?i)^https?://(www\\.|m\\.|mobile\\.)?", "");
+        int q = s.indexOf('?');
+        String caminho = (q < 0 ? s : s.substring(0, q)).replaceFirst("/+$", ""), resto = "";
+        int b = caminho.indexOf('/');
+        String site = (b < 0 ? caminho : caminho.substring(0, b)).toLowerCase(java.util.Locale.US);
+        caminho = site.replaceFirst("^twitter\\.com$", "x.com") + (b < 0 ? "" : caminho.substring(b));
+        List<String> ps = new ArrayList<String>();
+        if (q >= 0) for (String p : s.substring(q + 1).split("&"))
+            if (!p.isEmpty() && !p.matches("(?i)(utm_[^=]*|si|igsh|igshid|fbclid|feature|pp|s|t|_t|_r|is_from_webapp|sender_device|web_id|ref|ref_src|ref_url|mibextid|rdid|share_url)(=.*)?")) ps.add(p);
+        java.util.Collections.sort(ps);
+        for (String p : ps) resto += (resto.isEmpty() ? "?" : "&") + p;
+        if (caminho.startsWith("youtu.be/")) return "youtube.com/watch?v=" + caminho.substring(9);
+        if (caminho.startsWith("youtube.com/shorts/")) return "youtube.com/watch?v=" + caminho.substring(19);
+        if (caminho.equals("youtube.com/watch")) for (String p : ps) if (p.startsWith("v=")) return "youtube.com/watch?" + p;
+        return caminho + resto;
+    }
+
     static List<String> args(String url, String qualidade, String pasta, String cache, String ffmpeg, String qjs) {
         List<String> a = new ArrayList<String>(Arrays.asList(
                 "--ignore-config", "--no-playlist", "--playlist-items", "1", "--no-warnings", "--no-mtime",

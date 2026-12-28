@@ -12,6 +12,7 @@ App Android de uso pessoal que baixa vídeos por link, converte vídeos em MP3 e
 ## O que ele faz
 
 - Baixa vídeos por link, também pelo menu Compartilhar
+- Aceita vários links de uma vez e avisa quando um vídeo já foi baixado
 - Converte vídeos do celular em MP3
 - Corta um trecho de vídeo ou áudio, vendo antes
 - Comprime vídeos em três níveis e mostra o tamanho antes e depois
@@ -22,6 +23,12 @@ App Android de uso pessoal que baixa vídeos por link, converte vídeos em MP3 e
 - Tem ícones que a pessoa libera usando o app, com raridade e metas
 - Tema claro ou escuro
 - Atualiza sozinho no Wi-Fi, buscando nas [Releases](https://github.com/miguelnvsilva/baixavideo/releases)
+
+## Play, o mascote
+
+![Os seis humores do Play](docs/play.png)
+
+Ele dorme quando não tem nada para baixar, corre durante um download e reage a acertos, erros, links repetidos e conquistas. Imagens geradas com IA.
 
 ## Ícones e conquistas
 

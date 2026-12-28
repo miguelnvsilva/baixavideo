@@ -11,6 +11,7 @@ import java.util.List;
 /** Inicio. */
 public class Inicio extends Base {
     private TextView novidade, conquistas;
+    private Mascote play;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -18,9 +19,11 @@ public class Inicio extends Base {
         nome.setTypeface(Typeface.DEFAULT_BOLD);
         col.addView(nome, margem(36));
         col.addView(texto("Baixe, converta e organize seus vídeos.", 16, R.color.suave), margem(2));
+        play = new Mascote(this);
+        col.addView(play, margem(16));
 
         LinearLayout baixar = botaoGrande(R.drawable.seta, 5, "Baixar vídeo", "Cole um link do TikTok, YouTube, X e outros", true, BaixarTela.class);
-        LinearLayout.LayoutParams p = margem(28);
+        LinearLayout.LayoutParams p = margem(16);
         baixar.setMinimumHeight(dp(128));
         col.addView(baixar, p);
         dupla(botaoGrande(R.drawable.musica, 6, "Converter em MP3", null, false, ConverterTela.class),
@@ -39,20 +42,23 @@ public class Inicio extends Base {
 
     @Override protected void onResume() {
         super.onResume();
+        play.conferir();
         mostrarVersao();
         int ganhas = 0;
         List<Historico.Conquista> todas = Historico.de(this).conquistas();
         for (Historico.Conquista c : todas) if (c.ganhou) ganhas++;
         conquistas.setText(ganhas + " de " + todas.size());
-        // olha no maximo a cada 12 horas se saiu versao nova
+        // olha se saiu versao nova: no maximo a cada 3 horas, ou a cada 5 minutos no modo dono
         final long agora = System.currentTimeMillis();
-        if (Math.abs(agora - prefs.getLong("olhou", 0)) < 12 * 3600000L) return;
+        if (Math.abs(agora - prefs.getLong("olhou", 0)) < (Atualizador.dono(this) ? 5 * 60000L : 3 * 3600000L)) return;
         prefs.edit().putLong("olhou", agora).apply();
+        final Context app = getApplicationContext();
         new Thread() {
             @Override public void run() {
                 try {
-                    final Atualizador.Versao v = Atualizador.ultima();
+                    final Atualizador.Versao v = Atualizador.ultima(app);
                     prefs.edit().putString("ultima", v.nome).apply();
+                    if (Comando.maisNova(v.nome, Atualizador.instalada(app)) && !v.nome.equals(prefs.getString("tentou", ""))) Atualizador.baixarAgora(app);
                     runOnUiThread(new Runnable() { @Override public void run() { mostrarVersao(); } });
                 } catch (Exception semInternet) { }
             }

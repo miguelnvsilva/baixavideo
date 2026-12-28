@@ -53,6 +53,14 @@ public class Configuracoes extends Base {
                 });
             }
         });
+        final TextView mascote = linha("Play, o mascote", Mascote.ligado(this) ? "Aparecendo" : "Escondido");
+        clique(mascote, new Runnable() {
+            @Override public void run() {
+                boolean agora = !Mascote.ligado(Configuracoes.this);
+                prefs.edit().putBoolean("mascote", agora).apply();
+                mascote.setText(agora ? "Aparecendo" : "Escondido");
+            }
+        });
         final TextView motor = linha("Atualizar motor", "Use se um site parar de baixar");
         clique(motor, new Runnable() { @Override public void run() { atualizarMotor(motor); } });
         clique(linha("Fazer backup", "Salva histórico, tags e estatísticas num arquivo"), new Runnable() {

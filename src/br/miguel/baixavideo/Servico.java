@@ -101,9 +101,11 @@ public class Servico extends Service {
 
     private void conquistas() {
         try {
-            for (String nome : Historico.de(this).conferirConquistas())
+            for (String nome : Historico.de(this).conferirConquistas()) {
+                getSharedPreferences("app", MODE_PRIVATE).edit().putString("ganhou", nome).apply(); // o Play comemora
                 notif.notify(50 + Icones.posicao(nome), notificacao(ConquistasTela.class, "Ícone novo liberado: " + nome + "!",
                         "Toque para ver e usar").setAutoCancel(true).build());
+            }
         } catch (RuntimeException semBanco) { }
     }
 

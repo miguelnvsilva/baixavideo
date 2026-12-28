@@ -54,6 +54,10 @@ public class Servico extends Service {
     }
 
     private Notification.Builder notificacao(Tarefa t, String titulo, String texto) {
+        return notificacao(t.origem != null ? ConverterTela.class : BaixarTela.class, titulo, texto);
+    }
+
+    private Notification.Builder notificacao(Class<?> abre, String titulo, String texto) {
         Notification.Builder b;
         if (Build.VERSION.SDK_INT >= 26) {
             try {
@@ -63,7 +67,7 @@ public class Servico extends Service {
             b = new Notification.Builder(this);
         }
         PendingIntent abrir = PendingIntent.getActivity(this, 0,
-                new Intent(this, t.origem != null ? ConverterTela.class : BaixarTela.class).setAction(Intent.ACTION_MAIN), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+                new Intent(this, abre).setAction(Intent.ACTION_MAIN), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         return b.setSmallIcon(R.drawable.seta).setContentTitle(titulo).setContentText(texto).setContentIntent(abrir);
     }
 
@@ -82,12 +86,21 @@ public class Servico extends Service {
         FILA.execute(new Runnable() {
             @Override public void run() {
                 trabalhar(t);
+                conquistas();
                 tela.post(new Runnable() {
                     @Override public void run() { terminou(t); }
                 });
             }
         });
         return START_NOT_STICKY;
+    }
+
+    private void conquistas() {
+        try {
+            for (String nome : Historico.de(this).conferirConquistas())
+                notif.notify(50 + Icones.posicao(nome), notificacao(ConquistasTela.class, "Ícone novo liberado: " + nome + "!",
+                        "Toque para ver e usar").setAutoCancel(true).build());
+        } catch (RuntimeException semBanco) { }
     }
 
     private void terminou(Tarefa t) {

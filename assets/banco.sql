@@ -46,3 +46,24 @@ CREATE TABLE arquivo_tag (
   tag_id     INTEGER NOT NULL REFERENCES tag(id),
   PRIMARY KEY (arquivo_id, tag_id)
 );
+
+-- ganhou_em fica vazio ate a pessoa ganhar. Os de meta 0 ja vem liberados.
+CREATE TABLE conquista (
+  id        INTEGER PRIMARY KEY,
+  nome      TEXT NOT NULL UNIQUE,
+  raridade  TEXT NOT NULL CHECK (raridade IN ('Comum', 'Raro', 'Épico', 'Lendário')),
+  meta      INTEGER NOT NULL,
+  unidade   TEXT NOT NULL,
+  ganhou_em TEXT
+);
+
+INSERT INTO conquista (nome, raridade, meta, unidade, ganhou_em) VALUES
+  ('Padrão',      'Comum',    0,   'downloads',        datetime('now', 'localtime')),
+  ('Minimalista', 'Comum',    0,   'downloads',        datetime('now', 'localtime')),
+  ('Cachorrinho', 'Comum',    1,   'download',         NULL),
+  ('Gatinho',     'Raro',     5,   'downloads',        NULL),
+  ('Neon',        'Raro',     5,   'áudios em MP3',    NULL),
+  ('Retrô',       'Épico',    4,   'sites diferentes', NULL),
+  ('Hacker',      'Épico',    30,  'downloads',        NULL),
+  ('Fogo',        'Épico',    10,  'falhas',           NULL),
+  ('Imperial',    'Lendário', 100, 'downloads',        NULL);

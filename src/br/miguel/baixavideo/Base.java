@@ -76,7 +76,7 @@ abstract class Base extends Activity {
 
     /** Vindo do Compartilhar ou da notificacao nao ha tela anterior: vai para o inicio. */
     void voltar() {
-        if (isTaskRoot()) startActivity(new Intent(this, Tela.class));
+        if (isTaskRoot()) startActivity(new Intent(this, Inicio.class));
         finish();
     }
 

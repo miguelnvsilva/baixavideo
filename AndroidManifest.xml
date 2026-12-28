@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="br.miguel.baixavideo"
-    android:versionCode="6" android:versionName="1.5">
+    android:versionCode="7" android:versionName="1.6">
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="33" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -11,14 +11,10 @@
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
-    <application android:label="BaixaVideo" android:icon="@mipmap/icone" android:theme="@style/Tema"
+    <application android:label="BaixaVideo" android:icon="@mipmap/ic_padrao" android:theme="@style/Tema"
         android:allowBackup="false" android:extractNativeLibs="true" android:supportsRtl="true">
-        <activity android:name=".Tela" android:exported="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+        <activity android:name=".Inicio" android:exported="false" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" />
+        <activity android:name=".ConquistasTela" android:exported="false" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" />
         <activity android:name=".BaixarTela" android:exported="true" android:launchMode="singleTask" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
             android:windowSoftInputMode="adjustResize|stateHidden">
             <intent-filter>
@@ -38,6 +34,70 @@
         <activity android:name=".Estatisticas" android:exported="false" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" />
         <activity android:name=".AtualizarTela" android:exported="false" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" />
         <activity android:name=".Configuracoes" android:exported="false" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" />
+        <!-- um por icone; so um fica ligado de cada vez (Icones.java) -->
+        <activity-alias android:name=".Tela" android:targetActivity=".Inicio" android:exported="true"
+            android:enabled="true" android:icon="@mipmap/ic_padrao" android:label="BaixaVideo">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconeMinimalista" android:targetActivity=".Inicio" android:exported="true"
+            android:enabled="false" android:icon="@mipmap/ic_minimalista" android:label="BaixaVideo">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconeGatinho" android:targetActivity=".Inicio" android:exported="true"
+            android:enabled="false" android:icon="@mipmap/ic_gatinho" android:label="BaixaVideo">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconeNeon" android:targetActivity=".Inicio" android:exported="true"
+            android:enabled="false" android:icon="@mipmap/ic_neon" android:label="BaixaVideo">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconeRetro" android:targetActivity=".Inicio" android:exported="true"
+            android:enabled="false" android:icon="@mipmap/ic_retro" android:label="BaixaVideo">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconeHacker" android:targetActivity=".Inicio" android:exported="true"
+            android:enabled="false" android:icon="@mipmap/ic_hacker" android:label="BaixaVideo">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconeFogo" android:targetActivity=".Inicio" android:exported="true"
+            android:enabled="false" android:icon="@mipmap/ic_fogo" android:label="BaixaVideo">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconeImperial" android:targetActivity=".Inicio" android:exported="true"
+            android:enabled="false" android:icon="@mipmap/ic_imperial" android:label="BaixaVideo">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconeCachorrinho" android:targetActivity=".Inicio" android:exported="true"
+            android:enabled="false" android:icon="@mipmap/ic_cachorrinho" android:label="BaixaVideo">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
         <receiver android:name=".Instalacao" android:exported="false" />
         <service android:name=".Servico" android:exported="false" />
     </application>

@@ -30,6 +30,12 @@ final class Historico extends SQLiteOpenHelper {
         boolean video() { return "video".equals(tipo); }
     }
 
+    static final class Conquista {
+        String nome, raridade, unidade;
+        int meta, feito;
+        boolean ganhou;
+    }
+
     private static final String BUSCA = "SELECT a.id, a.nome, d.link, a.tipo_arquivo, a.uri, a.tamanho_mb, a.data_hora, "
             + "(SELECT group_concat(t.nome, ', ') FROM arquivo_tag x JOIN tag t ON t.id = x.tag_id WHERE x.arquivo_id = a.id) AS tags "
             + "FROM arquivo a LEFT JOIN download d ON d.id = a.download_id "
@@ -37,6 +43,7 @@ final class Historico extends SQLiteOpenHelper {
             + "JOIN tag t ON t.id = x.tag_id WHERE x.arquivo_id = a.id AND t.nome LIKE ?1 ESCAPE '\\') "
             + "ORDER BY a.data_hora DESC, a.id DESC LIMIT ";
 
+    private static final int VERSAO = 4;
     private static Historico unico;
     /** Muda a cada alteracao, para a tela saber quando recarregar. */
     static volatile int versao = 1;
@@ -48,7 +55,7 @@ final class Historico extends SQLiteOpenHelper {
     }
 
     private Historico(Context c) {
-        super(c, "historico.db", null, 2);
+        super(c, "historico.db", null, VERSAO);
         ctx = c;
     }
 
@@ -60,8 +67,14 @@ final class Historico extends SQLiteOpenHelper {
         importar(db, MediaStore.Audio.Media.EXTERNAL_CONTENT_URI);
     }
 
-    /** Da 1.1 para a 1.2: passa a lista antiga para as tabelas novas. */
     @Override public void onUpgrade(SQLiteDatabase db, int de, int para) {
+        if (de < 2) daLista(db);
+        else if (de == 3) db.execSQL("INSERT OR IGNORE INTO conquista (nome, raridade, meta, unidade) VALUES ('Cachorrinho', 'Comum', 1, 'download')");
+        else for (String s : Comando.comandos(ler("banco.sql"))) if (s.contains("conquista")) db.execSQL(s); // 1.6
+    }
+
+    /** Da 1.1 para a 1.2: passa a lista antiga para as tabelas novas. */
+    private void daLista(SQLiteDatabase db) {
         criarTabelas(db);
         Cursor c = db.rawQuery("SELECT titulo, mime, uri, tamanho, data FROM item ORDER BY id", null);
         try {
@@ -264,6 +277,54 @@ final class Historico extends SQLiteOpenHelper {
         versao++;
     }
 
+    private static List<String[]> linhas(SQLiteDatabase db, String sql) {
+        Cursor c = db.rawQuery(sql, null);
+        List<String[]> r = new ArrayList<String[]>();
+        try {
+            while (c.moveToNext()) {
+                String[] l = new String[c.getColumnCount()];
+                for (int i = 0; i < l.length; i++) l[i] = c.getString(i);
+                r.add(l);
+            }
+        } finally {
+            c.close();
+        }
+        return r;
+    }
+
+    List<Conquista> conquistas() {
+        SQLiteDatabase db = getWritableDatabase();
+        List<Conquista> r = new ArrayList<Conquista>();
+        for (String[] l : linhas(db, "SELECT nome, raridade, meta, unidade, ganhou_em FROM conquista "
+                + "ORDER BY CASE raridade WHEN 'Comum' THEN 1 WHEN 'Raro' THEN 2 WHEN 'Épico' THEN 3 ELSE 4 END, meta, id")) {
+            Conquista c = new Conquista();
+            c.nome = l[0];
+            c.raridade = l[1];
+            c.meta = Integer.parseInt(l[2]);
+            c.unidade = l[3];
+            c.ganhou = l[4] != null;
+            for (String[] q : Comando.consultas(ler("conquistas.sql")))
+                if (q[0].equals(c.nome)) c.feito = (int) Math.min(c.meta, numero(db, q[1]));
+            r.add(c);
+        }
+        return r;
+    }
+
+    void liberarTudo() {
+        getWritableDatabase().execSQL("UPDATE conquista SET ganhou_em = datetime('now', 'localtime') WHERE ganhou_em IS NULL");
+    }
+
+    /** Libera o que a pessoa acabou de ganhar e devolve os nomes. */
+    synchronized List<String> conferirConquistas() {
+        List<String> novas = new ArrayList<String>();
+        for (Conquista c : conquistas()) {
+            if (c.ganhou || c.feito < c.meta) continue;
+            getWritableDatabase().execSQL("UPDATE conquista SET ganhou_em = ? WHERE nome = ?", new Object[] {quando(System.currentTimeMillis()), c.nome});
+            novas.add(c.nome);
+        }
+        return novas;
+    }
+
     /** Copia o banco inteiro para o arquivo que a pessoa escolheu. */
     synchronized void salvarBackup(OutputStream out) throws IOException {
         SQLiteDatabase db = getWritableDatabase();
@@ -280,11 +341,14 @@ final class Historico extends SQLiteOpenHelper {
         try {
             Pacote.copiar(in, new FileOutputStream(novo));
             conferir(novo);
-            getWritableDatabase();
+            List<String[]> ganhas = linhas(getWritableDatabase(), "SELECT nome, ganhou_em FROM conquista WHERE ganhou_em IS NOT NULL");
             File atual = ctx.getDatabasePath("historico.db");
             close();
             SQLiteDatabase.deleteDatabase(atual);
             if (!novo.renameTo(atual)) throw new IOException("não consegui trocar o banco");
+            // o que ja foi conquistado neste celular nao se perde
+            for (String[] g : ganhas)
+                getWritableDatabase().execSQL("UPDATE conquista SET ganhou_em = ? WHERE nome = ? AND ganhou_em IS NULL", new Object[] {g[1], g[0]});
         } finally {
             SQLiteDatabase.deleteDatabase(novo);
         }
@@ -299,7 +363,7 @@ final class Historico extends SQLiteOpenHelper {
             db = SQLiteDatabase.openDatabase(f.getPath(), null, SQLiteDatabase.OPEN_READWRITE, new DatabaseErrorHandler() {
                 @Override public void onCorruption(SQLiteDatabase d) { }
             });
-            if (db.getVersion() != 2) throw new IOException("Esse arquivo não é um backup do BaixaVideo.");
+            if (db.getVersion() < 2 || db.getVersion() > VERSAO) throw new IOException("Esse arquivo não é um backup do BaixaVideo.");
             Cursor c = db.rawQuery("PRAGMA integrity_check", null);
             boolean ok = c.moveToFirst() && "ok".equals(c.getString(0));
             c.close();

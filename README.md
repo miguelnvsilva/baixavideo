@@ -16,8 +16,15 @@ App Android de uso pessoal que baixa vídeos por link, converte vídeos em MP3 e
 - Guarda histórico com busca e tags
 - Mostra estatísticas calculadas em SQL
 - Faz backup do banco e restaura depois
+- Tem ícones que a pessoa libera usando o app, com raridade e metas
 - Tema claro ou escuro
 - Atualiza pelo próprio app, buscando nas [Releases](https://github.com/miguelnvsilva/baixavideo/releases)
+
+## Ícones e conquistas
+
+![Os nove ícones, de Comum a Lendário](docs/icones.png)
+
+Cada conquista é uma consulta SQL: [`assets/conquistas.sql`](assets/conquistas.sql). O que já foi ganho fica na tabela `conquista`, então limpar o histórico não tira o ícone de ninguém. Imagens geradas com IA.
 
 ## Banco de dados
 
@@ -34,6 +41,7 @@ erDiagram
 - `download` guarda cada tentativa, com sucesso ou falha, para medir a taxa de falha.
 - `arquivo` só existe quando algo foi salvo no celular.
 - `arquivo_tag` liga vários arquivos a várias tags.
+- `conquista` guarda a meta de cada ícone e quando ele foi ganho. `ganhou_em` vazio quer dizer que ainda não foi.
 - `ferramenta` guarda a versão do yt-dlp, para saber se as falhas começaram depois de uma atualização.
 
 Tabelas: [`assets/banco.sql`](assets/banco.sql)

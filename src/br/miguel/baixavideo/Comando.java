@@ -91,6 +91,21 @@ final class Comando {
         return r;
     }
 
+    /** Minusculas e sem acento, para a busca achar "epico" e "Épico". */
+    static String simples(String s) {
+        return java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(java.util.Locale.US).trim();
+    }
+
+    static String sha256(String s) {
+        try {
+            StringBuilder r = new StringBuilder();
+            for (byte b : java.security.MessageDigest.getInstance("SHA-256").digest(s.getBytes("UTF-8"))) r.append(String.format("%02x", b));
+            return r.toString();
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     static List<String> tags(String texto) {
         List<String> r = new ArrayList<String>();
         for (String t : texto.split(",")) {

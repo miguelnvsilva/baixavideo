@@ -6,10 +6,11 @@ import android.os.*;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
+import java.util.List;
 
 /** Inicio. */
-public class Tela extends Base {
-    private TextView novidade;
+public class Inicio extends Base {
+    private TextView novidade, conquistas;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -28,14 +29,18 @@ public class Tela extends Base {
                 botaoGrande(R.drawable.ajustes, 4, "Configurações", null, false, Configuracoes.class));
         LinearLayout at = botaoGrande(R.drawable.renovar, 4, "Atualizar app", " ", false, AtualizarTela.class);
         novidade = (TextView) at.getChildAt(2);
-        p = margem(12);
-        at.setMinimumHeight(dp(104));
-        col.addView(at, p);
+        LinearLayout ic = botaoGrande(R.drawable.estrela, 2, "Ícones", " ", false, ConquistasTela.class);
+        conquistas = (TextView) ic.getChildAt(2);
+        dupla(ic, at);
     }
 
     @Override protected void onResume() {
         super.onResume();
         mostrarVersao();
+        int ganhas = 0;
+        List<Historico.Conquista> todas = Historico.de(this).conquistas();
+        for (Historico.Conquista c : todas) if (c.ganhou) ganhas++;
+        conquistas.setText(ganhas + " de " + todas.size());
         // olha no maximo a cada 12 horas se saiu versao nova
         final long agora = System.currentTimeMillis();
         if (Math.abs(agora - prefs.getLong("olhou", 0)) < 12 * 3600000L) return;

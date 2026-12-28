@@ -2,6 +2,7 @@
 <resources>
 <color name="fundo">#FFFFFF</color><color name="cartao">#F5F5F6</color><color name="texto">#111111</color><color name="suave">#66666C</color>
 <color name="linha">#E6E6E9</color><color name="destaque">#111111</color><color name="sobre">#FFFFFF</color><color name="erro">#C62828</color>
+<color name="raro">#15803D</color><color name="epico">#7C3AED</color><color name="lendario">#A16207</color>
 <style name="Tema" parent="@android:style/Theme.Material.Light.NoActionBar">
 <item name="android:windowBackground">@color/fundo</item><item name="android:colorAccent">@color/destaque</item>
 <item name="android:statusBarColor">@color/fundo</item><item name="android:navigationBarColor">#000000</item>

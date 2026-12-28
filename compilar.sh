@@ -8,7 +8,7 @@ rm -rf build; mkdir -p assets build/gen build/cls build/out
 python3 motor.py "$1" "$2" $ABI build/out
 aapt package -f -m -J build/gen -M AndroidManifest.xml -S res -A assets -I $JAR -F build/base.apk
 javac -nowarn -encoding UTF-8 -source 8 -target 8 -bootclasspath $JAR -d build/cls $(find src build/gen -name '*.java') 2>&1 | grep -v -E "^(Picked|warning|Note|[0-9]+ warn)" || true
-test -f build/cls/br/miguel/baixavideo/Tela.class
+test -f build/cls/br/miguel/baixavideo/Inicio.class
 dalvik-exchange --dex --min-sdk-version=24 --output=build/out/classes.dex build/cls
 (cd build/out && zip -q -r ../base.apk classes.dex lib)
 zipalign -f -p 4 build/base.apk build/alinhado.apk

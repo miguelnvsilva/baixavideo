@@ -16,6 +16,8 @@ import android.widget.*;
 
 public class Configuracoes extends Base {
     private static final int SALVAR = 1, ABRIR = 2;
+    /** Formulario do app; o fim preenche a pergunta "Versao do app". */
+    private static final String SUGESTOES = "https://docs.google.com/forms/d/e/1FAIpQLSfQUqH5Mz32BFoB2qKBJqwVsSvSNYtPaXTBmRUka3HL8nXCQg/viewform?usp=pp_url&entry.1414314873=";
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -72,6 +74,9 @@ public class Configuracoes extends Base {
         });
         clique(linha("Restaurar backup", "Troca o histórico atual pelo do arquivo"), new Runnable() {
             @Override public void run() { pedirArquivo(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*"), ABRIR); }
+        });
+        clique(linha("Mandar sugestão", "Ideia, problema ou elogio. Não precisa se identificar"), new Runnable() {
+            @Override public void run() { abrir(new Intent(Intent.ACTION_VIEW, Uri.parse(SUGESTOES + Uri.encode(Atualizador.instalada(Configuracoes.this))))); }
         });
         clique(linha("Código do projeto", "github.com/" + Atualizador.REPO), new Runnable() {
             @Override public void run() { abrir(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/" + Atualizador.REPO))); }

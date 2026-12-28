@@ -1,9 +1,7 @@
 ## Novidades
 
-- **Play, o mascote:** um gatinho que reage aos downloads, erros e conquistas. Toque nele! Dá para esconder em Configurações.
-- **Vários links de uma vez:** cole todos juntos e o app baixa em fila.
-- **Aviso de repetido:** o app lembra o que você já baixou e pergunta antes de baixar de novo.
-- **Atualização mais rápida:** ao abrir o app no Wi-Fi, ele já procura e baixa a versão nova.
+- **Mandar sugestão:** em Configurações, conte uma ideia, um problema ou um elogio. Não precisa se identificar.
+- **Play com falas novas.** Ele aceita doação em sachê.
 
 O histórico e os arquivos continuam no lugar ao atualizar.
 

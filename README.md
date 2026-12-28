@@ -22,6 +22,7 @@ App Android de uso pessoal que baixa vídeos por link, converte vídeos em MP3 e
 - Faz backup do banco e restaura depois
 - Tem ícones que a pessoa libera usando o app, com raridade e metas
 - Tema claro ou escuro
+- Recebe sugestões por um formulário, sem pedir e-mail
 - Atualiza sozinho no Wi-Fi, buscando nas [Releases](https://github.com/miguelnvsilva/baixavideo/releases)
 
 ## Play, o mascote

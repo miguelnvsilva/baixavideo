@@ -33,7 +33,14 @@ public class Servico extends Service {
     private static int ultimoId;
 
     static void baixar(Context c, String url, String qualidade) { pedir(c, new Tarefa(++ultimoId, url, qualidade)); }
-    static void converter(Context c, Uri origem, String nome, long origemId) { pedir(c, new Tarefa(++ultimoId, origem, nome, origemId)); }
+    static void converter(Context c, Uri origem, String nome, long origemId) { pedir(c, new Tarefa(++ultimoId, Tarefa.MP3, origem, nome, origemId, "mp3", 0, 0)); }
+    /** qualidade: "audio" ou "video". */
+    static void cortar(Context c, Uri origem, String nome, long origemId, String qualidade, double ini, double fim) {
+        pedir(c, new Tarefa(++ultimoId, Tarefa.CORTAR, origem, nome, origemId, qualidade, ini, fim));
+    }
+    static void comprimir(Context c, Uri origem, String nome, long origemId, String nivel) {
+        pedir(c, new Tarefa(++ultimoId, Tarefa.COMPRIMIR, origem, nome, origemId, nivel, 0, 0));
+    }
 
     private static void pedir(Context c, Tarefa t) {
         TAREFAS.add(0, t);
@@ -54,7 +61,7 @@ public class Servico extends Service {
     }
 
     private Notification.Builder notificacao(Tarefa t, String titulo, String texto) {
-        return notificacao(t.origem != null ? ConverterTela.class : BaixarTela.class, titulo, texto);
+        return notificacao(new Class<?>[] {BaixarTela.class, ConverterTela.class, CortarTela.class, ComprimirTela.class}[t.tipo], titulo, texto);
     }
 
     private Notification.Builder notificacao(Class<?> abre, String titulo, String texto) {
@@ -82,7 +89,7 @@ public class Servico extends Service {
         final Tarefa t = achada;
         pendentes++;
         startForeground(1, notificacao(t, "BaixaVideo", "Preparando…").setOngoing(true).build());
-        acordado.acquire(60 * 60 * 1000L);
+        acordado.acquire(3 * 60 * 60 * 1000L);
         FILA.execute(new Runnable() {
             @Override public void run() {
                 trabalhar(t);
@@ -105,8 +112,7 @@ public class Servico extends Service {
 
     private void terminou(Tarefa t) {
         if (t.estado != Tarefa.CANCELADO)
-            notif.notify(100 + t.id, notificacao(t, t.estado == Tarefa.PRONTO ? (t.origem != null ? "MP3 pronto" : "Download pronto")
-                            : t.origem != null ? "Não consegui converter" : "Não consegui baixar",
+            notif.notify(100 + t.id, notificacao(t, t.estado == Tarefa.PRONTO ? t.pronto() : t.falhou(),
                     t.estado == Tarefa.PRONTO ? t.titulo : t.erro).setAutoCancel(true).build());
         if (--pendentes == 0) {
             if (acordado.isHeld()) acordado.release();
@@ -128,7 +134,7 @@ public class Servico extends Service {
             inicio = SystemClock.elapsedRealtime();
             Pacote.apagar(pasta);
             pasta.mkdirs();
-            File pronto = t.origem != null ? converter(t, motor, pasta) : baixar(t, motor, pasta);
+            File pronto = t.origem != null ? editar(t, motor, pasta) : baixar(t, motor, pasta);
             if (t.cancelar) { t.estado = Tarefa.CANCELADO; return; }
             t.estado = Tarefa.FINALIZANDO;
             String nome = pronto.getName();
@@ -136,13 +142,14 @@ public class Servico extends Service {
             long tamanho = pronto.length();
             t.uri = Galeria.salvar(this, pronto, t.mime);
             t.titulo = nome.substring(0, nome.lastIndexOf('.'));
-            if (t.origem != null) Historico.de(this).converteu(t.origemId, t.titulo, t.mime, t.uri, tamanho);
+            if (t.origem != null) Historico.de(this).converteu(t.origemId, t.titulo, t.mime, t.uri, tamanho,
+                    t.tipo == Tarefa.COMPRIMIR ? t.qualidade : null, t.mbAntes);
             else Historico.de(this).baixou(t.url, t.qualidade, versao, segundos(inicio), t.titulo, t.mime, t.uri, tamanho);
             t.estado = Tarefa.PRONTO;
         } catch (Throwable e) {
             if (t.cancelar) { t.estado = Tarefa.CANCELADO; return; }
             t.detalhe = String.valueOf(e.getMessage() != null ? e.getMessage() : e);
-            t.erro = t.origem != null ? Comando.explicarMp3(t.detalhe) : Comando.explicar(t.detalhe);
+            t.erro = t.origem != null ? Comando.explicarArquivo(t.detalhe, t.tipo == Tarefa.MP3) : Comando.explicar(t.detalhe);
             if (versao != null && t.uri == null) {
                 try { Historico.de(this).falhou(t.url, t.qualidade, versao, segundos(inicio), t.detalhe); }
                 catch (RuntimeException semBanco) { }
@@ -188,9 +195,14 @@ public class Servico extends Service {
         return pronto;
     }
 
-    private File converter(Tarefa t, Motor motor, File pasta) throws Exception {
+    /** Converter, cortar ou comprimir. */
+    private File editar(Tarefa t, Motor motor, File pasta) throws Exception {
         // o ffmpeg precisa de um arquivo de verdade: copia para a pasta temporaria do app
-        File entrada = new File(pasta, "entrada"), saida = new File(pasta, Comando.nomeMp3(t.titulo));
+        File entrada = new File(pasta, "entrada"), saida;
+        boolean som = t.tipo == Tarefa.MP3 || "audio".equals(t.qualidade);
+        String nivel = "media".equals(t.qualidade) ? "média" : t.qualidade;
+        saida = new File(pasta, Comando.nomeSaida(t.titulo, t.tipo == Tarefa.CORTAR ? " (corte)"
+                : t.tipo == Tarefa.COMPRIMIR ? " (compressão " + nivel + ")" : "", som ? ".mp3" : ".mp4"));
         InputStream in = getContentResolver().openInputStream(t.origem);
         if (in == null) throw new IOException("não abre");
         FileOutputStream out = new FileOutputStream(entrada);
@@ -203,10 +215,13 @@ public class Servico extends Service {
             out.close();
         }
         if (t.cancelar) return null;
-        Process p = motor.converter(entrada, saida);
+        t.mbAntes = entrada.length() / 1048576.0;
+        Process p = motor.ffmpeg(t.tipo == Tarefa.MP3 ? Comando.argsMp3(entrada.getPath(), saida.getPath())
+                : t.tipo == Tarefa.CORTAR ? Comando.argsCortar(entrada.getPath(), saida.getPath(), t.ini, t.fim, som)
+                : Comando.argsComprimir(entrada.getPath(), saida.getPath(), t.qualidade));
         BufferedReader r = acompanhar(t, p);
         t.estado = Tarefa.BAIXANDO;
-        double total = -1;
+        double total = t.tipo == Tarefa.CORTAR ? t.fim - t.ini : -1;
         StringBuilder fim = new StringBuilder();
         String l;
         while ((l = r.readLine()) != null) {
@@ -222,6 +237,8 @@ public class Servico extends Service {
             }
         }
         if (p.waitFor() != 0 || saida.length() == 0) throw new IOException(fim.toString().trim());
+        t.mbDepois = saida.length() / 1048576.0;
+        if (t.tipo == Tarefa.COMPRIMIR && t.mbDepois > t.mbAntes * 0.97) throw new IOException("nao diminuiu: de " + entrada.length() + " para " + saida.length() + " bytes");
         return saida;
     }
 
@@ -229,7 +246,7 @@ public class Servico extends Service {
         long agora = SystemClock.elapsedRealtime();
         if (agora - ultimaNotif < 1000) return;
         ultimaNotif = agora;
-        notif.notify(1, notificacao(t, t.origem != null ? "Convertendo vídeo" : "Baixando vídeo", t.status()).setOngoing(true)
+        notif.notify(1, notificacao(t, "BaixaVideo", t.status()).setOngoing(true)
                 .setProgress(100, (int) Math.max(0, t.pct), t.pct < 0).build());
     }
 

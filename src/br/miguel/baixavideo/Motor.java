@@ -56,10 +56,11 @@ final class Motor {
         return rodar(cmd);
     }
 
-    Process converter(File entrada, File saida) throws IOException {
+    /** Roda o ffmpeg com estes argumentos. */
+    Process ffmpeg(List<String> args) throws IOException {
         List<String> cmd = new ArrayList<String>();
         cmd.add(new File(bin, "libffmpeg.so").getPath());
-        cmd.addAll(Comando.argsMp3(entrada.getPath(), saida.getPath()));
+        cmd.addAll(args);
         return rodar(cmd);
     }
 

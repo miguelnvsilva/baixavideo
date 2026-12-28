@@ -77,6 +77,11 @@ abstract class ComTarefas extends Base {
             l.barra.setVisibility(l.t.acabou() ? View.GONE : View.VISIBLE);
             l.status.setTextColor(getColor(e == Tarefa.ERRO ? R.color.erro : R.color.suave));
             if (acabavel) montarBotoes(l);
+            if (e == Tarefa.PRONTO && l.t.tipo == Tarefa.COMPRIMIR) {
+                Grafico g = new Grafico(this, Grafico.BARRAS, new String[] {"Antes", "Depois"}, new double[] {l.t.mbAntes, l.t.mbDepois},
+                        new String[] {Comando.mb(l.t.mbAntes), Comando.mb(l.t.mbDepois)}, 1);
+                l.cartao.addView(g, l.cartao.indexOfChild(l.botoes), margem(8));
+            }
         }
     }
 

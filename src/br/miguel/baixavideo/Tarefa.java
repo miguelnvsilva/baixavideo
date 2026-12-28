@@ -4,14 +4,17 @@ import android.net.Uri;
 
 final class Tarefa {
     static final int FILA = 0, PREPARANDO = 1, BAIXANDO = 2, FINALIZANDO = 3, PRONTO = 4, ERRO = 5, CANCELADO = 6;
-    final int id;
+    static final int BAIXAR = 0, MP3 = 1, CORTAR = 2, COMPRIMIR = 3;
+    final int id, tipo;
+    /** Trecho do corte, em segundos. */
+    final double ini, fim;
     final String url, qualidade;
-    /** Preenchido quando a tarefa e converter um video do celular em MP3. */
+    /** Preenchido quando a tarefa usa um arquivo do celular. */
     final Uri origem;
-    /** Id do arquivo no banco, quando a conversao saiu do historico; senao 0. */
+    /** Id do arquivo no banco, quando o pedido saiu do historico; senao 0. */
     final long origemId;
     volatile int estado = FILA;
-    volatile double pct = -1, vel;
+    volatile double pct = -1, vel, mbAntes, mbDepois;
     volatile boolean audio, cancelar;
     volatile String titulo, erro, detalhe, mime;
     volatile Uri uri;
@@ -21,18 +24,32 @@ final class Tarefa {
         this.id = id;
         this.url = url;
         this.qualidade = qualidade;
+        tipo = BAIXAR;
+        ini = fim = 0;
         origem = null;
         origemId = 0;
         titulo = url;
     }
 
-    Tarefa(int id, Uri origem, String nome, long origemId) {
+    Tarefa(int id, int tipo, Uri origem, String nome, long origemId, String qualidade, double ini, double fim) {
         this.id = id;
+        this.tipo = tipo;
+        this.qualidade = qualidade;
+        this.ini = ini;
+        this.fim = fim;
         this.origem = origem;
         this.origemId = origemId;
         url = null;
-        qualidade = "mp3";
         titulo = nome;
+    }
+
+    String fazendo() { return new String[] {"Baixando vídeo", "Convertendo em MP3", "Cortando", "Comprimindo"}[tipo]; }
+    String pronto() { return new String[] {"Download pronto", "MP3 pronto", "Corte pronto", "Vídeo comprimido"}[tipo]; }
+    String falhou() { return new String[] {"Não consegui baixar", "Não consegui converter", "Não consegui cortar", "Não consegui comprimir"}[tipo]; }
+
+    private String economia() {
+        if (tipo != COMPRIMIR) return "";
+        return "Ficou " + Comando.mb(mbAntes - mbDepois) + " menor (" + Math.round(100 * (1 - mbDepois / mbAntes)) + "%). O original continua no celular.\n";
     }
 
     boolean acabou() { return estado >= PRONTO; }
@@ -48,12 +65,12 @@ final class Tarefa {
             case FILA: return "Na fila";
             case PREPARANDO: return "Preparando…";
             case FINALIZANDO: return "Finalizando…";
-            case PRONTO: return mime.startsWith("video/") ? "Salvo em Movies/BaixaVideo"
-                    : mime.startsWith("audio/") ? "Salvo em Music/BaixaVideo" : "Salvo em Download/BaixaVideo";
+            case PRONTO: return economia() + (mime.startsWith("video/") ? "Salvo em Movies/BaixaVideo"
+                    : mime.startsWith("audio/") ? "Salvo em Music/BaixaVideo" : "Salvo em Download/BaixaVideo");
             case ERRO: return "Deu erro aí, meça suas ações, parça.\n" + erro;
             case CANCELADO: return "Cancelado";
             default:
-                String s = origem != null ? "Convertendo em MP3" : audio ? "Baixando áudio" : "Baixando";
+                String s = tipo != BAIXAR ? fazendo() : audio ? "Baixando áudio" : "Baixando";
                 if (pct >= 0) s += " " + Math.round(pct) + "%";
                 if (vel > 0) s += String.format(new java.util.Locale("pt", "BR"), " · %.1f MB/s", vel / 1048576);
                 return s;

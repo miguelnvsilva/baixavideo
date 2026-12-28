@@ -44,7 +44,8 @@ public class ConquistasTela extends Base {
             @Override public void afterTextChanged(Editable e) {
                 if (Comando.sha256(Comando.simples(e.toString())).equals(SEGREDO)) {
                     Historico.de(ConquistasTela.this).liberarTudo();
-                    aviso("Todos os ícones liberados!");
+                    prefs.edit().putBoolean("dono", true).apply();
+                    aviso("Ícones liberados e modo dono ligado!");
                     ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(busca.getWindowToken(), 0);
                     e.clear(); // chama este metodo de novo, ja vazio
                 } else {

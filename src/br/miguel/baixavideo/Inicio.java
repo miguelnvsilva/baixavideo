@@ -25,6 +25,8 @@ public class Inicio extends Base {
         col.addView(baixar, p);
         dupla(botaoGrande(R.drawable.musica, 6, "Converter em MP3", null, false, ConverterTela.class),
                 botaoGrande(R.drawable.relogio, 2, "Histórico", null, false, HistoricoTela.class));
+        dupla(botaoGrande(R.drawable.tesoura, 2, "Cortar", null, false, CortarTela.class),
+                botaoGrande(R.drawable.comprimir, 4, "Comprimir", null, false, ComprimirTela.class));
         dupla(botaoGrande(R.drawable.grafico, 5, "Estatísticas", null, false, Estatisticas.class),
                 botaoGrande(R.drawable.ajustes, 4, "Configurações", null, false, Configuracoes.class));
         LinearLayout at = botaoGrande(R.drawable.renovar, 4, "Atualizar app", " ", false, AtualizarTela.class);

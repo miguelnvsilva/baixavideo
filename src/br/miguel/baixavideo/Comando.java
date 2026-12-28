@@ -50,6 +50,64 @@ final class Comando {
                 "-map", "0:a:0", "-vn", "-c:a", "libmp3lame", "-b:a", "192k", saida);
     }
 
+    static final String[] NIVEIS = {"leve", "media", "forte"};
+    private static final int[][] LADO_CRF = {{1080, 26}, {720, 28}, {480, 30}};
+
+    /** Recodifica, porque copiar sem recodificar so corta em alguns pontos do video e o trecho sairia errado. */
+    static List<String> argsCortar(String entrada, String saida, double ini, double fim, boolean audio) {
+        List<String> a = comeco(ponto(ini), entrada);
+        a.addAll(Arrays.asList("-t", ponto(fim - ini)));
+        if (audio) a.addAll(Arrays.asList("-map", "0:a:0", "-vn", "-c:a", "libmp3lame", "-b:a", "192k"));
+        else video(a, "scale=trunc(iw/2)*2:trunc(ih/2)*2", 20, "160k");
+        a.add(saida);
+        return a;
+    }
+
+    static List<String> argsComprimir(String entrada, String saida, String nivel) {
+        int[] n = LADO_CRF[Arrays.asList(NIVEIS).indexOf(nivel)];
+        List<String> a = comeco(null, entrada);
+        // limita o lado menor, para servir em video deitado e em pe
+        String lado = "trunc(min(" + n[0] + "\\,%s)/2)*2";
+        video(a, "scale=w='if(gt(iw\\,ih)\\,-2\\," + String.format(lado, "iw") + ")':h='if(gt(iw\\,ih)\\," + String.format(lado, "ih") + "\\,-2)'",
+                n[1], "forte".equals(nivel) ? "96k" : "128k");
+        a.add(saida);
+        return a;
+    }
+
+    private static List<String> comeco(String ini, String entrada) {
+        List<String> a = new ArrayList<String>(Arrays.asList("-hide_banner", "-nostdin", "-nostats", "-y", "-progress", "pipe:1"));
+        if (ini != null) a.addAll(Arrays.asList("-ss", ini));
+        a.addAll(Arrays.asList("-i", entrada));
+        return a;
+    }
+
+    private static void video(List<String> a, String filtro, int crf, String audio) {
+        a.addAll(Arrays.asList("-map", "0:v:0", "-map", "0:a:0?", "-sn", "-dn", "-vf", filtro, "-c:v", "libx264", "-preset", "veryfast",
+                "-crf", String.valueOf(crf), "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", audio, "-movflags", "+faststart"));
+    }
+
+    private static String ponto(double s) { return String.format(java.util.Locale.US, "%.3f", s); }
+
+    /** Segundos como "1:02,5" ou "1:00:02,5". */
+    static String tempo(double seg) {
+        long d = Math.round(seg * 10), h = d / 36000, m = d / 600 % 60, s = d / 10 % 60;
+        return (h > 0 ? String.format("%d:%02d", h, m) : String.valueOf(m)) + String.format(":%02d,%d", s, d % 10);
+    }
+
+    static String mb(double v) { return String.format(new java.util.Locale("pt", "BR"), "%.1f MB", v); }
+
+    /** Uma linha de CSV do jeito que o Excel e o Power BI em portugues leem. */
+    static String csv(String[] campos) {
+        StringBuilder r = new StringBuilder();
+        for (int i = 0; i < campos.length; i++) {
+            String c = campos[i] == null ? "" : campos[i];
+            if (c.matches("(?s)[=+@\\-].*")) c = "'" + c; // para um titulo nao virar formula
+            if (i > 0) r.append(';');
+            r.append(c.matches("(?s).*[;\"\r\n].*") ? '"' + c.replace("\"", "\"\"") + '"' : c);
+        }
+        return r.append("\r\n").toString();
+    }
+
     /** Duracao em segundos, de uma linha como "  Duration: 00:01:02.50, start", ou -1. */
     static double duracao(String linha) {
         Matcher m = Pattern.compile("^\\s*Duration: (\\d+):(\\d+):([\\d.]+)").matcher(linha);
@@ -135,21 +193,24 @@ final class Comando {
         return false;
     }
 
-    static String nomeMp3(String nome) {
+    static String nomeMp3(String nome) { return nomeSaida(nome, "", ".mp3"); }
+
+    static String nomeSaida(String nome, String sufixo, String ext) {
         int p = nome.lastIndexOf('.');
         String n = (p > 0 ? nome.substring(0, p) : nome).replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim();
         if (n.length() > 60) n = n.substring(0, 60).trim();
-        return (n.isEmpty() || n.startsWith(".") ? "audio" + n : n) + ".mp3";
+        return (n.isEmpty() || n.startsWith(".") ? "arquivo" + n : n) + sufixo + ext;
     }
 
-    static String explicarMp3(String erro) {
+    static String explicarArquivo(String erro, boolean mp3) {
         String t = erro.toLowerCase();
-        if (t.contains("matches no streams")) return "Esse vídeo não tem áudio.";
+        if (t.contains("matches no streams")) return mp3 ? "Esse vídeo não tem áudio." : "Não achei imagem nem som nesse arquivo.";
+        if (t.contains("nao diminuiu")) return "Esse vídeo já está bem comprimido e não ia ficar menor. Não salvei nada.";
         if (tem(t, "no space left", "enospc")) return "O celular está sem espaço.";
         if (tem(t, "invalid data", "moov atom")) return "Esse arquivo está corrompido ou não é um vídeo.";
         if (tem(t, "permission", "filenotfound", "no such file", "no item", "não abre"))
-            return "Não consegui abrir o vídeo. Ele pode ter sido apagado ou movido.";
-        return "Não consegui converter esse vídeo.";
+            return "Não consegui abrir o arquivo. Ele pode ter sido apagado ou movido.";
+        return "Não consegui mexer nesse arquivo.";
     }
 
     /** Devolve {porcentagem ou -1, bytes por segundo ou 0, 1 se for faixa de audio}, ou null se nao for progresso. */

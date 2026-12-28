@@ -98,9 +98,11 @@ public class HistoricoTela extends Base {
     }
 
     private void menu(final Historico.Item i) {
-        final String mp3 = "Converter em MP3", link = "Copiar link", tags = "Editar tags", tirar = "Tirar do histórico", apagar = "Apagar arquivo";
+        final String mp3 = "Converter em MP3", cortar = "Cortar", comprimir = "Comprimir", link = "Copiar link", tags = "Editar tags", tirar = "Tirar do histórico", apagar = "Apagar arquivo";
         final List<String> op = new ArrayList<String>();
         if (i.video()) op.add(mp3);
+        if (i.video() || "audio".equals(i.tipo)) op.add(cortar);
+        if (i.video()) op.add(comprimir);
         op.add(tags);
         if (i.link != null) op.add(link);
         op.add(tirar);
@@ -108,9 +110,10 @@ public class HistoricoTela extends Base {
         new AlertDialog.Builder(this).setItems(op.toArray(new String[0]), new DialogInterface.OnClickListener() {
             @Override public void onClick(DialogInterface d, int w) {
                 String s = op.get(w);
-                if (s.equals(mp3)) {
-                    if (existe(i)) startActivity(new Intent(HistoricoTela.this, ConverterTela.class).setAction(Intent.ACTION_SEND)
-                            .setPackage(getPackageName()).putExtra(Intent.EXTRA_STREAM, i.uri).putExtra(ConverterTela.ORIGEM, i.id));
+                if (s.equals(mp3) || s.equals(cortar) || s.equals(comprimir)) {
+                    Class<?> tela = s.equals(mp3) ? ConverterTela.class : s.equals(cortar) ? CortarTela.class : ComprimirTela.class;
+                    if (existe(i)) startActivity(new Intent(HistoricoTela.this, tela).setAction(Intent.ACTION_SEND)
+                            .setPackage(getPackageName()).putExtra(Intent.EXTRA_STREAM, i.uri).putExtra(MidiaTela.ORIGEM, i.id));
                 } else if (s.equals(link)) {
                     copiar("link", i.link);
                 } else if (s.equals(tags)) {

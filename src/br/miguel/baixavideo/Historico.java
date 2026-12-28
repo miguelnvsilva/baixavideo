@@ -43,7 +43,7 @@ final class Historico extends SQLiteOpenHelper {
             + "JOIN tag t ON t.id = x.tag_id WHERE x.arquivo_id = a.id AND t.nome LIKE ?1 ESCAPE '\\') "
             + "ORDER BY a.data_hora DESC, a.id DESC LIMIT ";
 
-    private static final int VERSAO = 4;
+    private static final int VERSAO = 5;
     private static Historico unico;
     /** Muda a cada alteracao, para a tela saber quando recarregar. */
     static volatile int versao = 1;
@@ -68,9 +68,10 @@ final class Historico extends SQLiteOpenHelper {
     }
 
     @Override public void onUpgrade(SQLiteDatabase db, int de, int para) {
-        if (de < 2) daLista(db);
-        else if (de == 3) db.execSQL("INSERT OR IGNORE INTO conquista (nome, raridade, meta, unidade) VALUES ('Cachorrinho', 'Comum', 1, 'download')");
-        else for (String s : Comando.comandos(ler("banco.sql"))) if (s.contains("conquista")) db.execSQL(s); // 1.6
+        if (de < 2) { daLista(db); return; }
+        if (de == 3) db.execSQL("INSERT OR IGNORE INTO conquista (nome, raridade, meta, unidade) VALUES ('Cachorrinho', 'Comum', 1, 'download')");
+        else for (String s : Comando.comandos(ler("banco.sql"))) if (de == 2 && s.contains("conquista")) db.execSQL(s); // 1.6
+        for (String s : Comando.comandos(ler("banco.sql"))) if (s.startsWith("CREATE TABLE compressao")) db.execSQL(s); // 1.7
     }
 
     /** Da 1.1 para a 1.2: passa a lista antiga para as tabelas novas. */
@@ -182,13 +183,21 @@ final class Historico extends SQLiteOpenHelper {
         versao++;
     }
 
-    /** origem: id do arquivo convertido, ou 0 se o video veio da galeria. */
-    void converteu(long origem, String nome, String mime, Uri uri, long bytes) {
+    /** origem: id do arquivo usado, ou 0 se ele veio da galeria. nivel: so quando foi compressao. */
+    void converteu(long origem, String nome, String mime, Uri uri, long bytes, String nivel, double mbAntes) {
         SQLiteDatabase db = getWritableDatabase();
         String o = String.valueOf(origem);
         long existe = numero(db, "SELECT id FROM arquivo WHERE id = ?", o);
         long d = numero(db, "SELECT download_id FROM arquivo WHERE id = ?", o);
-        arquivo(db, d, nome, tipo(mime), bytes, existe, System.currentTimeMillis(), uri == null ? null : uri.toString());
+        db.beginTransaction();
+        try {
+            arquivo(db, d, nome, tipo(mime), bytes, existe, System.currentTimeMillis(), uri == null ? null : uri.toString());
+            if (nivel != null) db.execSQL("INSERT INTO compressao (arquivo_id, nivel, mb_antes, mb_depois, data_hora) VALUES (last_insert_rowid(), ?, ?, ?, ?)",
+                    new Object[] {nivel, Math.round(mbAntes * 100) / 100.0, Math.round(bytes / 10485.76) / 100.0, quando(System.currentTimeMillis())});
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
         versao++;
     }
 
@@ -252,6 +261,7 @@ final class Historico extends SQLiteOpenHelper {
             Object[] a = {id};
             db.execSQL("DELETE FROM arquivo_tag WHERE arquivo_id = ?", a);
             db.execSQL("UPDATE arquivo SET origem_id = NULL WHERE origem_id = ?", a);
+            db.execSQL("UPDATE compressao SET arquivo_id = NULL WHERE arquivo_id = ?", a);
             db.execSQL("DELETE FROM arquivo WHERE id = ?", a);
             db.setTransactionSuccessful();
         } finally {
@@ -267,6 +277,7 @@ final class Historico extends SQLiteOpenHelper {
             db.execSQL("DELETE FROM arquivo_tag");
             db.execSQL("DELETE FROM tag");
             db.execSQL("UPDATE arquivo SET origem_id = NULL");
+            db.execSQL("DELETE FROM compressao");
             db.execSQL("DELETE FROM arquivo");
             db.execSQL("DELETE FROM download");
             db.execSQL("DROP TABLE IF EXISTS item");
@@ -447,6 +458,25 @@ final class Historico extends SQLiteOpenHelper {
             }
         } catch (RuntimeException semAcesso) { }
         return r;
+    }
+
+    /** Grava uma consulta de assets/exportar.sql em CSV. Devolve quantas linhas. */
+    int exportar(String sql, OutputStream out) throws IOException {
+        Writer w = new OutputStreamWriter(out, "UTF-8");
+        Cursor c = getWritableDatabase().rawQuery(sql, null);
+        try {
+            w.write('\uFEFF'); // sem isto o Excel troca os acentos
+            w.write(Comando.csv(c.getColumnNames()));
+            while (c.moveToNext()) {
+                String[] l = new String[c.getColumnCount()];
+                for (int i = 0; i < l.length; i++) l[i] = c.getType(i) == Cursor.FIELD_TYPE_FLOAT ? c.getString(i).replace('.', ',') : c.getString(i);
+                w.write(Comando.csv(l));
+            }
+            return c.getCount();
+        } finally {
+            c.close();
+            w.close();
+        }
     }
 
     /** Primeira linha: nomes das colunas. */

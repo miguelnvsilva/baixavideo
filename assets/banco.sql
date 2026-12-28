@@ -47,6 +47,16 @@ CREATE TABLE arquivo_tag (
   PRIMARY KEY (arquivo_id, tag_id)
 );
 
+-- arquivo_id fica vazio se a pessoa tirar o video do historico, para a economia continuar contando
+CREATE TABLE compressao (
+  id         INTEGER PRIMARY KEY,
+  arquivo_id INTEGER REFERENCES arquivo(id),
+  nivel      TEXT NOT NULL CHECK (nivel IN ('leve', 'media', 'forte')),
+  mb_antes   REAL NOT NULL,
+  mb_depois  REAL NOT NULL,
+  data_hora  TEXT NOT NULL
+);
+
 -- ganhou_em fica vazio ate a pessoa ganhar. Os de meta 0 ja vem liberados.
 CREATE TABLE conquista (
   id        INTEGER PRIMARY KEY,

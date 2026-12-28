@@ -1,3 +1,15 @@
+-- titulo: Downloads por dia
+WITH RECURSIVE dia (d) AS (
+  SELECT date('now', 'localtime', '-13 days')
+  UNION ALL
+  SELECT date(d, '+1 day') FROM dia WHERE d < date('now', 'localtime')
+)
+SELECT strftime('%d/%m', d) AS Dia, COUNT(download.id) AS Downloads
+FROM dia
+LEFT JOIN download ON date(download.data_hora) = d AND download.status = 'ok'
+GROUP BY d
+ORDER BY d;
+
 -- titulo: Taxa de falha por site
 SELECT
   site.nome AS Site,
@@ -30,4 +42,10 @@ SELECT site.nome AS Site, SUM(arquivo.tamanho_mb) AS MB
 FROM arquivo
 JOIN download ON download.id = arquivo.download_id
 JOIN site ON site.id = download.site_id
+WHERE arquivo.origem_id IS NULL -- MP3, corte e compressão não vieram do site
 GROUP BY site.nome;
+
+-- titulo: Espaço economizado
+SELECT nivel AS "Compressão", COUNT(*) AS "Vídeos", SUM(mb_antes - mb_depois) AS "MB economizados"
+FROM compressao
+GROUP BY nivel;

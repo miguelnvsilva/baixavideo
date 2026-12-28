@@ -13,8 +13,10 @@ App Android de uso pessoal que baixa vídeos por link, converte vídeos em MP3 e
 
 - Baixa vídeos por link, também pelo menu Compartilhar
 - Converte vídeos do celular em MP3
+- Corta um trecho de vídeo ou áudio, vendo antes
+- Comprime vídeos em três níveis e mostra o tamanho antes e depois
 - Guarda histórico com busca e tags
-- Mostra estatísticas calculadas em SQL
+- Mostra estatísticas em gráficos, calculadas em SQL
 - Faz backup do banco e restaura depois
 - Tem ícones que a pessoa libera usando o app, com raridade e metas
 - Tema claro ou escuro
@@ -36,12 +38,14 @@ erDiagram
   arquivo ||--o{ arquivo : "origem da conversão"
   arquivo ||--o{ arquivo_tag : ""
   tag ||--o{ arquivo_tag : ""
+  arquivo ||--o{ compressao : "economia"
 ```
 
 - `download` guarda cada tentativa, com sucesso ou falha, para medir a taxa de falha.
 - `arquivo` só existe quando algo foi salvo no celular.
 - `arquivo_tag` liga vários arquivos a várias tags.
 - `conquista` guarda a meta de cada ícone e quando ele foi ganho. `ganhou_em` vazio quer dizer que ainda não foi.
+- `compressao` guarda o tamanho antes e depois, para somar o espaço economizado.
 - `ferramenta` guarda a versão do yt-dlp, para saber se as falhas começaram depois de uma atualização.
 
 Tabelas: [`assets/banco.sql`](assets/banco.sql)
@@ -53,6 +57,10 @@ Tabelas: [`assets/banco.sql`](assets/banco.sql)
 3. Qual qualidade é mais baixada?
 4. Quanto tempo leva, em média, um download de cada site?
 5. Quantos MB vieram de cada site?
+6. Quantos downloads por dia nos últimos 14 dias?
+7. Quanto espaço a compressão economizou?
+
+As consultas 6 e 7 foram escritas com IA.
 
 Consultas: [`assets/consultas.sql`](assets/consultas.sql). O app roda essas mesmas consultas na tela Estatísticas.
 

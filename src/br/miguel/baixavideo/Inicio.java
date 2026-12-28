@@ -34,6 +34,7 @@ public class Inicio extends Base {
         LinearLayout ic = botaoGrande(R.drawable.estrela, 2, "Ícones", " ", false, ConquistasTela.class);
         conquistas = (TextView) ic.getChildAt(2);
         dupla(ic, at);
+        Atualizador.agendar(this);
     }
 
     @Override protected void onResume() {

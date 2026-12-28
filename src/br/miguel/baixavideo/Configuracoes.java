@@ -40,6 +40,19 @@ public class Configuracoes extends Base {
                 });
             }
         });
+        final String[] modos = {"Sozinho, no Wi-Fi", "Só quando eu mandar"};
+        final TextView atualizar = linha("Atualizar o app", modos[Atualizador.sozinho(this) ? 0 : 1]);
+        clique(atualizar, new Runnable() {
+            @Override public void run() {
+                escolher("Atualizar o app", modos, Atualizador.sozinho(Configuracoes.this) ? 0 : 1, new Escolha() {
+                    @Override public void feita(int i) {
+                        prefs.edit().putBoolean("sozinho", i == 0).apply();
+                        Atualizador.agendar(Configuracoes.this);
+                        atualizar.setText(modos[i]);
+                    }
+                });
+            }
+        });
         final TextView motor = linha("Atualizar motor", "Use se um site parar de baixar");
         clique(motor, new Runnable() { @Override public void run() { atualizarMotor(motor); } });
         clique(linha("Fazer backup", "Salva histórico, tags e estatísticas num arquivo"), new Runnable() {

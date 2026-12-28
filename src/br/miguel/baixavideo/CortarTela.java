@@ -178,7 +178,7 @@ public class CortarTela extends MidiaTela {
                 try {
                     r.setDataSource(getApplicationContext(), u);
                     for (int i = 0; i < Faixa.QUADROS && f == faixa; i++) {
-                        Bitmap g = r.getFrameAtTime((long) ((i + 0.5) * f.total / Faixa.QUADROS * 1e6), MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+                        Bitmap g = r.getFrameAtTime((long) ((i + 0.5) * f.total / Faixa.QUADROS * 1e6), MediaMetadataRetriever.OPTION_CLOSEST);
                         if (g == null) continue;
                         float e = Math.min(1, (float) lado / Math.min(g.getWidth(), g.getHeight()));
                         final Bitmap q = Bitmap.createScaledBitmap(g, Math.max(1, Math.round(g.getWidth() * e)), Math.max(1, Math.round(g.getHeight() * e)), true);

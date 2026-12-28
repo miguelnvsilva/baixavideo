@@ -74,6 +74,23 @@ final class Comando {
         return a;
     }
 
+    /** Grava titulo, artista e album sem recodificar. Valor vazio apaga o dado. */
+    static List<String> argsDados(String entrada, String saida, String titulo, String artista, String album) {
+        List<String> a = comeco(null, entrada);
+        a.addAll(Arrays.asList("-map", "0:v?", "-map", "0:a?", "-map", "0:s?", "-c", "copy", "-map_metadata", "0",
+                "-metadata", "title=" + titulo, "-metadata", "artist=" + artista, "-metadata", "album=" + album));
+        if (saida.endsWith(".mp3")) a.addAll(Arrays.asList("-id3v2_version", "3"));
+        if (saida.endsWith(".mp4") || saida.endsWith(".m4a")) a.addAll(Arrays.asList("-movflags", "+faststart"));
+        a.add(saida);
+        return a;
+    }
+
+    /** Tira o que nao pode num nome de arquivo. Devolve vazio se nao sobrar nada. */
+    static String nomeLimpo(String s) {
+        s = s.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim().replaceFirst("^\\.+", "");
+        return s.length() > 80 ? s.substring(0, s.offsetByCodePoints(0, s.codePointCount(0, 80))).trim() : s;
+    }
+
     private static List<String> comeco(String ini, String entrada) {
         List<String> a = new ArrayList<String>(Arrays.asList("-hide_banner", "-nostdin", "-nostats", "-y", "-progress", "pipe:1"));
         if (ini != null) a.addAll(Arrays.asList("-ss", ini));

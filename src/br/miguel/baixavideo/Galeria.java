@@ -3,6 +3,7 @@ package br.miguel.baixavideo;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
+import android.database.Cursor;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Build;
@@ -25,6 +26,35 @@ final class Galeria {
         if (e.equals("mp3")) return "audio/mpeg";
         if (e.equals("m4a")) return "audio/mp4";
         return "application/octet-stream";
+    }
+
+    /** Muda o nome no celular e devolve o nome que ficou, com a extensao. */
+    static String renomear(Context c, Uri u, String novo) throws IOException {
+        ContentResolver r = c.getContentResolver();
+        ContentValues v = new ContentValues();
+        if (Build.VERSION.SDK_INT < 29) { // antes do Android 10 a galeria nao mexe no arquivo
+            File f = new File(coluna(r, u, "_data")), d = new File(f.getParentFile(), novo);
+            if (d.exists()) throw new IOException("Já existe um arquivo com esse nome.");
+            if (!f.renameTo(d)) throw new IOException("O Android não deixou renomear.");
+            v.put("_data", d.getPath());
+        }
+        v.put("_display_name", novo);
+        try {
+            if (r.update(u, v, null, null) == 0) throw new IOException("O arquivo não está mais no celular.");
+        } catch (IllegalStateException repetido) {
+            throw new IOException("Já existe um arquivo com esse nome.");
+        }
+        return coluna(r, u, "_display_name");
+    }
+
+    static String coluna(ContentResolver r, Uri u, String nome) throws IOException {
+        Cursor c = r.query(u, new String[] {nome}, null, null, null);
+        try {
+            if (c == null || !c.moveToFirst() || c.isNull(0)) throw new IOException("O arquivo não está mais no celular.");
+            return c.getString(0);
+        } finally {
+            if (c != null) c.close();
+        }
     }
 
     static Uri salvar(Context c, File f, String mime) throws Exception {

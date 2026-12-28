@@ -24,7 +24,7 @@ final class Historico extends SQLiteOpenHelper {
     static final class Item {
         long id;
         double mb;
-        String nome, link, tipo, data, tags;
+        String nome, link, tipo, data, tags, categoria;
         Uri uri;
 
         boolean video() { return "video".equals(tipo); }
@@ -37,13 +37,14 @@ final class Historico extends SQLiteOpenHelper {
     }
 
     private static final String BUSCA = "SELECT a.id, a.nome, d.link, a.tipo_arquivo, a.uri, a.tamanho_mb, a.data_hora, "
-            + "(SELECT group_concat(t.nome, ', ') FROM arquivo_tag x JOIN tag t ON t.id = x.tag_id WHERE x.arquivo_id = a.id) AS tags "
-            + "FROM arquivo a LEFT JOIN download d ON d.id = a.download_id "
-            + "WHERE a.nome LIKE ?1 ESCAPE '\\' OR d.link LIKE ?1 ESCAPE '\\' OR EXISTS (SELECT 1 FROM arquivo_tag x "
-            + "JOIN tag t ON t.id = x.tag_id WHERE x.arquivo_id = a.id AND t.nome LIKE ?1 ESCAPE '\\') "
+            + "(SELECT group_concat(t.nome, ', ') FROM arquivo_tag x JOIN tag t ON t.id = x.tag_id WHERE x.arquivo_id = a.id) AS tags, c.nome "
+            + "FROM arquivo a LEFT JOIN download d ON d.id = a.download_id LEFT JOIN categoria c ON c.id = a.categoria_id "
+            + "WHERE (a.nome LIKE ?1 ESCAPE '\\' OR d.link LIKE ?1 ESCAPE '\\' OR EXISTS (SELECT 1 FROM arquivo_tag x "
+            + "JOIN tag t ON t.id = x.tag_id WHERE x.arquivo_id = a.id AND t.nome LIKE ?1 ESCAPE '\\')) "
+            + "AND (?2 = '' OR ifnull(a.categoria_id, 0) = CAST(?2 AS INTEGER)) "
             + "ORDER BY a.data_hora DESC, a.id DESC LIMIT ";
 
-    private static final int VERSAO = 5;
+    private static final int VERSAO = 6;
     private static Historico unico;
     /** Muda a cada alteracao, para a tela saber quando recarregar. */
     static volatile int versao = 1;
@@ -71,7 +72,11 @@ final class Historico extends SQLiteOpenHelper {
         if (de < 2) { daLista(db); return; }
         if (de == 3) db.execSQL("INSERT OR IGNORE INTO conquista (nome, raridade, meta, unidade) VALUES ('Cachorrinho', 'Comum', 1, 'download')");
         else for (String s : Comando.comandos(ler("banco.sql"))) if (de == 2 && s.contains("conquista")) db.execSQL(s); // 1.6
-        for (String s : Comando.comandos(ler("banco.sql"))) if (s.startsWith("CREATE TABLE compressao")) db.execSQL(s); // 1.7
+        for (String s : Comando.comandos(ler("banco.sql"))) {
+            if (de < 5 && s.startsWith("CREATE TABLE compressao")) db.execSQL(s); // 1.7
+            if (s.startsWith("CREATE TABLE categoria") || s.startsWith("INSERT INTO categoria")) db.execSQL(s); // 1.8
+        }
+        db.execSQL("ALTER TABLE arquivo ADD COLUMN categoria_id INTEGER REFERENCES categoria(id)");
     }
 
     /** Da 1.1 para a 1.2: passa a lista antiga para as tabelas novas. */
@@ -201,11 +206,12 @@ final class Historico extends SQLiteOpenHelper {
         versao++;
     }
 
-    List<Item> buscar(String texto, int limite) {
+    /** categoria: vazio para todas, "0" para as sem categoria, ou o id. */
+    List<Item> buscar(String texto, String categoria, int limite) {
         String t = "%" + texto.trim().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
         SQLiteDatabase db = getWritableDatabase();
         boolean antigo = numero(db, "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'item'") > 0;
-        Cursor c = db.rawQuery(BUSCA + limite, new String[] {t});
+        Cursor c = db.rawQuery(BUSCA + limite, new String[] {t, categoria});
         List<Item> r = new ArrayList<Item>();
         try {
             while (c.moveToNext()) {
@@ -218,6 +224,7 @@ final class Historico extends SQLiteOpenHelper {
                 i.mb = c.getDouble(5);
                 i.data = c.getString(6);
                 i.tags = c.isNull(7) ? "" : c.getString(7);
+                i.categoria = c.getString(8);
                 if (i.link == null && antigo && i.uri != null) i.link = linkAntigo(db, i.uri.toString());
                 r.add(i);
             }
@@ -234,6 +241,41 @@ final class Historico extends SQLiteOpenHelper {
         } finally {
             c.close();
         }
+    }
+
+    /** {id, nome, quantos arquivos}, em ordem alfabetica. */
+    List<String[]> categorias() {
+        return linhas(getWritableDatabase(), "SELECT categoria.id, categoria.nome, COUNT(arquivo.id) FROM categoria "
+                + "LEFT JOIN arquivo ON arquivo.categoria_id = categoria.id GROUP BY categoria.id ORDER BY categoria.nome COLLATE LOCALIZED");
+    }
+
+    /** nome null tira da categoria; se ela nao existir, cria. */
+    void categorizar(long id, String nome) {
+        SQLiteDatabase db = getWritableDatabase();
+        if (nome != null) db.execSQL("INSERT OR IGNORE INTO categoria (nome) VALUES (?)", new Object[] {nome});
+        db.execSQL("UPDATE arquivo SET categoria_id = (SELECT id FROM categoria WHERE nome = ?) WHERE id = ?", new Object[] {nome, id});
+        versao++;
+    }
+
+    /** Os arquivos dela continuam, sem categoria. */
+    void apagarCategoria(String nome) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            db.execSQL("UPDATE arquivo SET categoria_id = NULL WHERE categoria_id = (SELECT id FROM categoria WHERE nome = ?)", new Object[] {nome});
+            db.execSQL("DELETE FROM categoria WHERE nome = ?", new Object[] {nome});
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+        versao++;
+    }
+
+    /** O arquivo foi renomeado ou regravado. */
+    void mudou(long id, String nome, Uri uri, long bytes) {
+        getWritableDatabase().execSQL("UPDATE arquivo SET nome = ?, uri = ?, tamanho_mb = ? WHERE id = ?",
+                new Object[] {nome, uri.toString(), Math.round(bytes / 10485.76) / 100.0, id});
+        versao++;
     }
 
     void etiquetar(long id, List<String> tags) {

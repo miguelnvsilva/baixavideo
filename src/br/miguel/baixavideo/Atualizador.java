@@ -1,6 +1,10 @@
 package br.miguel.baixavideo;
 
+import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.app.job.JobInfo;
+import android.app.job.JobScheduler;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInstaller;
@@ -15,6 +19,7 @@ import org.json.JSONObject;
 
 /** Procura versao nova nas Releases do GitHub, baixa o APK, confere e entrega ao instalador do Android. */
 final class Atualizador {
+    private static final int VIGIA = 7;
     static final String REPO = "miguelnvsilva/baixavideo";
 
     static final class Versao {
@@ -43,6 +48,36 @@ final class Atualizador {
         return c;
     }
 
+    /** A pessoa autorizou este app a instalar atualizacoes? */
+    static boolean podeInstalar(Context c) {
+        if (Build.VERSION.SDK_INT < 26) return true;
+        try { // API 26, por reflexao
+            return (Boolean) PackageManager.class.getMethod("canRequestPackageInstalls").invoke(c.getPackageManager());
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    static boolean sozinho(Context c) { return c.getSharedPreferences("app", Context.MODE_PRIVATE).getBoolean("sozinho", true); }
+
+    /** Liga ou desliga a procura em segundo plano, a cada 12 horas e so no Wi-Fi. */
+    static void agendar(Context c) {
+        JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+        boolean tem = false;
+        for (JobInfo j : js.getAllPendingJobs()) tem |= j.getId() == VIGIA;
+        if (!sozinho(c)) js.cancel(VIGIA);
+        else if (!tem) js.schedule(new JobInfo.Builder(VIGIA, new ComponentName(c, Vigia.class)).setPeriodic(12 * 3600000L)
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED).setPersisted(true).build());
+    }
+
+    static void avisar(Context c, String titulo, String texto, Intent abrir) {
+        ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(40,
+                Servico.montar(c, abrir, titulo, texto).setAutoCancel(true).build());
+    }
+
+    /** Abre a tela de atualizar ja instalando. */
+    static Intent telaInstalar(Context c) { return new Intent(c, AtualizarTela.class).putExtra("instalar", true); }
+
     static Versao ultima() throws Exception {
         ByteArrayOutputStream o = new ByteArrayOutputStream();
         Pacote.copiar(abrir("https://api.github.com/repos/" + REPO + "/releases/latest").getInputStream(), o);
@@ -63,7 +98,7 @@ final class Atualizador {
         return v;
     }
 
-    static File baixar(Context c, Versao v, Progresso p) throws Exception {
+    static synchronized File baixar(Context c, Versao v, Progresso p) throws Exception {
         File f = new File(c.getCacheDir(), "atualizacao.apk");
         if (v.sha != null && f.length() == v.tamanho && v.sha.equalsIgnoreCase(sha(f))) return f; // ja baixado
         InputStream in = abrir(v.url).getInputStream();
@@ -104,12 +139,18 @@ final class Atualizador {
         return s.toString();
     }
 
-    /** O Android confere a assinatura e pede a confirmacao da pessoa; a resposta chega em Instalacao. */
+    /** O Android confere a assinatura e, se precisar, pede a confirmacao da pessoa; a resposta chega em Instalacao. */
     static void instalar(Context c, File f) throws Exception {
         PackageInstaller pi = c.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams sp = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
         sp.setAppPackageName(c.getPackageName());
         sp.setSize(f.length());
+        if (Build.VERSION.SDK_INT >= 31) {
+            try { // setRequireUserAction(USER_ACTION_NOT_REQUIRED), API 31: se o Android aceitar, atualiza sem perguntar
+                sp.getClass().getMethod("setRequireUserAction", int.class).invoke(sp, 2);
+            } catch (Exception pergunta) { }
+        }
+        c.getSharedPreferences("app", Context.MODE_PRIVATE).edit().putBoolean("instalando", true).commit();
         int id = pi.createSession(sp);
         PackageInstaller.Session s = pi.openSession(id);
         boolean ok = false;

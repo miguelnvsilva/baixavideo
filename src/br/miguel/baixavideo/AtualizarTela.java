@@ -4,10 +4,8 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
@@ -86,22 +84,16 @@ public class AtualizarTela extends Base {
             nova = v;
             notas.setText(v.notas);
             estado("Saiu a versão " + v.nome, R.color.texto, String.format(BR, "Baixar e instalar (%.0f MB)", v.tamanho / 1048576.0), false);
-        }
-    }
-
-    /** O Android pede uma permissao, uma vez so, para este app poder instalar a atualizacao. */
-    private boolean podeInstalar() {
-        if (Build.VERSION.SDK_INT < 26) return true;
-        try { // API 26, por reflexao
-            return (Boolean) PackageManager.class.getMethod("canRequestPackageInstalls").invoke(getPackageManager());
-        } catch (Exception e) {
-            return true;
+            if (getIntent().getBooleanExtra("instalar", false)) { // veio da notificacao
+                getIntent().removeExtra("instalar");
+                baixar();
+            }
         }
     }
 
     private void baixar() {
         for (Tarefa t : Servico.TAREFAS) if (!t.acabou()) { aviso("Espere os downloads terminarem"); return; }
-        if (!podeInstalar()) {
+        if (!Atualizador.podeInstalar(this)) {
             new AlertDialog.Builder(this).setTitle("Falta uma permissão")
                     .setMessage("Na próxima tela, ative a permissão para o BaixaVideo instalar atualizações. Depois volte e toque em Baixar e instalar.")
                     .setPositiveButton("Continuar", new DialogInterface.OnClickListener() {
@@ -130,7 +122,8 @@ public class AtualizarTela extends Base {
                     });
                     Atualizador.instalar(app, f);
                     runOnUiThread(new Runnable() {
-                        @Override public void run() { estado("Confirme a instalação na janela do Android.", R.color.texto, "Tentar de novo", false); }
+                        @Override public void run() { estado("Instalando a versão " + v.nome + "…", R.color.texto, "Tentar de novo", false);
+                            notas.setText("Se o Android perguntar, confirme. O app fecha sozinho e avisa quando terminar."); }
                     });
                 } catch (final Exception e) {
                     runOnUiThread(new Runnable() { @Override public void run() { falhou("Não consegui atualizar.", e, "Tentar de novo"); } });

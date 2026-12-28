@@ -22,6 +22,8 @@ abstract class Base extends Activity {
     static final String[] TEMAS = {"Igual ao celular", "Claro", "Escuro"};
     SharedPreferences prefs;
     LinearLayout col;
+    /** Quantas telas do app estao na frente. */
+    static int visiveis;
     private int temaUsado;
     private Runnable esperandoPermissao, depoisDaMidia;
 
@@ -54,6 +56,9 @@ abstract class Base extends Activity {
         s.addView(col);
         setContentView(s);
     }
+
+    @Override protected void onStart() { super.onStart(); visiveis++; }
+    @Override protected void onStop() { visiveis--; super.onStop(); }
 
     @Override protected void onResume() {
         super.onResume();

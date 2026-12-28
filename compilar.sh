@@ -7,7 +7,7 @@ ABI=${3:-arm64-v8a}; JAR=/usr/lib/android-sdk/platforms/android-23/android.jar
 rm -rf build; mkdir -p assets build/gen build/cls build/out
 python3 motor.py "$1" "$2" $ABI build/out
 aapt package -f -m -J build/gen -M AndroidManifest.xml -S res -A assets -I $JAR -F build/base.apk
-javac -nowarn -encoding UTF-8 -source 8 -target 8 -bootclasspath $JAR -d build/cls $(find src build/gen -name '*.java') 2>&1 | grep -v -E "^(Picked|warning|Note|[0-9]+ warn)" || true
+javac -nowarn -encoding UTF-8 -source 8 -target 8 -bootclasspath $JAR -d build/cls $(find src build/gen -name '*.java') > build/javac.txt 2>&1 || { cat build/javac.txt; exit 1; }
 test -f build/cls/br/miguel/baixavideo/Inicio.class
 dalvik-exchange --dex --min-sdk-version=24 --output=build/out/classes.dex build/cls
 (cd build/out && zip -q -r ../base.apk classes.dex lib)

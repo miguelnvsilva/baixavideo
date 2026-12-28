@@ -25,10 +25,12 @@ SELECT
   arquivo.nome,
   arquivo.tipo_arquivo,
   arquivo.tamanho_mb,
+  categoria.nome AS categoria,
   compressao.nivel AS compressao,
   compressao.mb_antes,
   (SELECT group_concat(tag.nome, ', ') FROM arquivo_tag JOIN tag ON tag.id = arquivo_tag.tag_id
    WHERE arquivo_tag.arquivo_id = arquivo.id) AS tags
 FROM arquivo
+LEFT JOIN categoria ON categoria.id = arquivo.categoria_id
 LEFT JOIN compressao ON compressao.arquivo_id = arquivo.id
 ORDER BY arquivo.id;

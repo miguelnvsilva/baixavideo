@@ -33,8 +33,17 @@ CREATE TABLE arquivo (
   tamanho_mb   REAL NOT NULL,
   origem_id    INTEGER REFERENCES arquivo(id),
   data_hora    TEXT NOT NULL,
-  uri          TEXT
+  uri          TEXT,
+  categoria_id INTEGER REFERENCES categoria(id)
 );
+
+-- uma por arquivo, diferente das tags, que podem ser varias
+CREATE TABLE categoria (
+  id   INTEGER PRIMARY KEY,
+  nome TEXT NOT NULL UNIQUE
+);
+
+INSERT INTO categoria (nome) VALUES ('Engraçado'), ('Estudo'), ('Jogos'), ('Música');
 
 CREATE TABLE tag (
   id   INTEGER PRIMARY KEY,

@@ -51,30 +51,27 @@ public class Servico extends Service {
         notif = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         acordado = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "BaixaVideo:download");
         acordado.setReferenceCounted(false);
-        if (Build.VERSION.SDK_INT >= 26) {
-            try { // API 26, chamada por reflexao porque o app e compilado com o SDK 23
-                Class<?> cl = Class.forName("android.app.NotificationChannel");
-                Object canal = cl.getConstructor(String.class, CharSequence.class, int.class).newInstance(CANAL, "Downloads", 2);
-                NotificationManager.class.getMethod("createNotificationChannel", cl).invoke(notif, canal);
-            } catch (Exception e) { throw new RuntimeException(e); }
-        }
     }
 
     private Notification.Builder notificacao(Tarefa t, String titulo, String texto) {
         return notificacao(new Class<?>[] {BaixarTela.class, ConverterTela.class, CortarTela.class, ComprimirTela.class}[t.tipo], titulo, texto);
     }
 
-    private Notification.Builder notificacao(Class<?> abre, String titulo, String texto) {
+    private Notification.Builder notificacao(Class<?> abre, String titulo, String texto) { return montar(this, new Intent(this, abre), titulo, texto); }
+
+    static Notification.Builder montar(Context c, Intent abre, String titulo, String texto) {
         Notification.Builder b;
         if (Build.VERSION.SDK_INT >= 26) {
-            try {
-                b = Notification.Builder.class.getConstructor(Context.class, String.class).newInstance(this, CANAL);
+            try { // API 26, chamada por reflexao porque o app e compilado com o SDK 23
+                Class<?> cl = Class.forName("android.app.NotificationChannel");
+                Object canal = cl.getConstructor(String.class, CharSequence.class, int.class).newInstance(CANAL, "Downloads", 2);
+                NotificationManager.class.getMethod("createNotificationChannel", cl).invoke(c.getSystemService(NOTIFICATION_SERVICE), canal);
+                b = Notification.Builder.class.getConstructor(Context.class, String.class).newInstance(c, CANAL);
             } catch (Exception e) { throw new RuntimeException(e); }
         } else {
-            b = new Notification.Builder(this);
+            b = new Notification.Builder(c);
         }
-        PendingIntent abrir = PendingIntent.getActivity(this, 0,
-                new Intent(this, abre).setAction(Intent.ACTION_MAIN), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        PendingIntent abrir = PendingIntent.getActivity(c, 0, abre.setAction(Intent.ACTION_MAIN), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         return b.setSmallIcon(R.drawable.seta).setContentTitle(titulo).setContentText(texto).setContentIntent(abrir);
     }
 

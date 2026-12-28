@@ -15,12 +15,13 @@ App Android de uso pessoal que baixa vídeos por link, converte vídeos em MP3 e
 - Converte vídeos do celular em MP3
 - Corta um trecho de vídeo ou áudio, vendo antes
 - Comprime vídeos em três níveis e mostra o tamanho antes e depois
-- Guarda histórico com busca e tags
+- Guarda histórico com busca, tags e categorias
+- Mostra duração e resolução, renomeia e edita título, artista e álbum
 - Mostra estatísticas em gráficos, calculadas em SQL
 - Faz backup do banco e restaura depois
 - Tem ícones que a pessoa libera usando o app, com raridade e metas
 - Tema claro ou escuro
-- Atualiza pelo próprio app, buscando nas [Releases](https://github.com/miguelnvsilva/baixavideo/releases)
+- Atualiza sozinho no Wi-Fi, buscando nas [Releases](https://github.com/miguelnvsilva/baixavideo/releases)
 
 ## Ícones e conquistas
 
@@ -39,12 +40,14 @@ erDiagram
   arquivo ||--o{ arquivo_tag : ""
   tag ||--o{ arquivo_tag : ""
   arquivo ||--o{ compressao : "economia"
+  categoria ||--o{ arquivo : "organiza"
 ```
 
 - `download` guarda cada tentativa, com sucesso ou falha, para medir a taxa de falha.
 - `arquivo` só existe quando algo foi salvo no celular.
 - `arquivo_tag` liga vários arquivos a várias tags.
 - `conquista` guarda a meta de cada ícone e quando ele foi ganho. `ganhou_em` vazio quer dizer que ainda não foi.
+- `categoria` é uma por arquivo, diferente das tags, que podem ser várias.
 - `compressao` guarda o tamanho antes e depois, para somar o espaço economizado.
 - `ferramenta` guarda a versão do yt-dlp, para saber se as falhas começaram depois de uma atualização.
 
@@ -67,5 +70,7 @@ Consultas: [`assets/consultas.sql`](assets/consultas.sql). O app roda essas mesm
 ## Tecnologias
 
 SQLite, SQL, Java (Android), [yt-dlp](https://github.com/yt-dlp/yt-dlp), ffmpeg e [youtubedl-android](https://github.com/yausername/youtubedl-android).
+
+Publicação automática com [GitHub Actions](.github/workflows/release.yml): a cada versão nova, o workflow monta o APK, confere a assinatura e cria a Release.
 
 Como compilar: [`COMPILAR.txt`](COMPILAR.txt). Licença: GPL-3.0.

@@ -13,7 +13,8 @@ import java.util.List;
 public class HistoricoTela extends Base {
     private static final int PAGINA = 30;
     private EditText busca;
-    private LinearLayout itens;
+    private LinearLayout itens, filtros;
+    private String categoria = "";
     private TextView vazio;
     private Button mais, limpar;
     private int limite = PAGINA;
@@ -36,6 +37,11 @@ public class HistoricoTela extends Base {
         LinearLayout.LayoutParams pb = margem(16);
         pb.height = dp(48);
         col.addView(busca, pb);
+        filtros = new LinearLayout(this);
+        HorizontalScrollView hs = new HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.addView(filtros);
+        col.addView(hs, margem(10));
         vazio = texto("", 15, R.color.suave);
         col.addView(vazio, margem(12));
         itens = new LinearLayout(this);
@@ -65,11 +71,12 @@ public class HistoricoTela extends Base {
     @Override protected void onResume() { super.onResume(); carregar(); }
 
     private void carregar() {
+        filtrar();
         String q = busca.getText().toString();
-        List<Historico.Item> achados = Historico.de(this).buscar(q, limite + 1);
+        List<Historico.Item> achados = Historico.de(this).buscar(q, categoria, limite + 1);
         boolean temMais = achados.size() > limite;
         if (temMais) achados.remove(limite);
-        boolean semNada = achados.isEmpty() && q.trim().isEmpty();
+        boolean semNada = achados.isEmpty() && q.trim().isEmpty() && categoria.isEmpty();
         limpar.setVisibility(semNada ? View.GONE : View.VISIBLE);
         busca.setVisibility(semNada ? View.GONE : View.VISIBLE);
         vazio.setText(semNada ? "O que você baixar ou converter aparece aqui." : "Nada encontrado.");
@@ -79,8 +86,11 @@ public class HistoricoTela extends Base {
         for (final Historico.Item i : achados) {
             LinearLayout c = cartao();
             c.addView(tituloCartao(i.nome));
+            c.setFocusable(true);
+            c.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { informacoes(i); } });
             String tipo = i.video() ? "Vídeo" : "audio".equals(i.tipo) ? "Áudio" : "Arquivo";
             c.addView(texto(tipo + String.format(BR, " · %.1f MB · ", i.mb) + dataBr(i.data), 14, R.color.suave));
+            if (i.categoria != null) c.addView(texto(i.categoria, 14, R.color.grafico));
             if (!i.tags.isEmpty()) c.addView(texto("Tags: " + i.tags, 14, R.color.destaque));
             LinearLayout botoes = new LinearLayout(this);
             acao(botoes, "Abrir", new Runnable() {
@@ -97,9 +107,41 @@ public class HistoricoTela extends Base {
         }
     }
 
+    /** Botoes com as categorias que tem arquivo. */
+    private void filtrar() {
+        List<String[]> cs = new ArrayList<String[]>();
+        cs.add(new String[] {"", "Todas"});
+        for (String[] c : Historico.de(this).categorias()) if (!c[2].equals("0")) cs.add(c);
+        boolean existe = false;
+        for (String[] c : cs) existe |= c[0].equals(categoria);
+        if (cs.size() > 1) cs.add(new String[] {"0", "Sem categoria"});
+        if (!existe && !(categoria.equals("0") && cs.size() > 1)) categoria = "";
+        filtros.removeAllViews();
+        if (cs.size() == 1) return;
+        for (final String[] c : cs) {
+            Button b = botao(c[1], c[0].equals(categoria));
+            b.setTextSize(14);
+            b.setMinWidth(0);
+            b.setMinimumWidth(0);
+            b.setPadding(dp(16), 0, dp(16), 0);
+            b.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { categoria = c[0]; limite = PAGINA; carregar(); }
+            });
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, dp(44));
+            p.rightMargin = dp(8);
+            filtros.addView(b, p);
+        }
+    }
+
+    private void informacoes(Historico.Item i) {
+        if (existe(i)) startActivity(new Intent(this, InfoTela.class).putExtra("id", i.id).putExtra("nome", i.nome).putExtra("uri", i.uri.toString())
+                .putExtra("link", i.link).putExtra("data", dataBr(i.data)).putExtra("categoria", i.categoria));
+    }
+
     private void menu(final Historico.Item i) {
-        final String mp3 = "Converter em MP3", cortar = "Cortar", comprimir = "Comprimir", link = "Copiar link", tags = "Editar tags", tirar = "Tirar do histórico", apagar = "Apagar arquivo";
+        final String info = "Informações", mp3 = "Converter em MP3", cortar = "Cortar", comprimir = "Comprimir", link = "Copiar link", tags = "Editar tags", tirar = "Tirar do histórico", apagar = "Apagar arquivo";
         final List<String> op = new ArrayList<String>();
+        op.add(info);
         if (i.video()) op.add(mp3);
         if (i.video() || "audio".equals(i.tipo)) op.add(cortar);
         if (i.video()) op.add(comprimir);
@@ -114,6 +156,8 @@ public class HistoricoTela extends Base {
                     Class<?> tela = s.equals(mp3) ? ConverterTela.class : s.equals(cortar) ? CortarTela.class : ComprimirTela.class;
                     if (existe(i)) startActivity(new Intent(HistoricoTela.this, tela).setAction(Intent.ACTION_SEND)
                             .setPackage(getPackageName()).putExtra(Intent.EXTRA_STREAM, i.uri).putExtra(MidiaTela.ORIGEM, i.id));
+                } else if (s.equals(info)) {
+                    informacoes(i);
                 } else if (s.equals(link)) {
                     copiar("link", i.link);
                 } else if (s.equals(tags)) {

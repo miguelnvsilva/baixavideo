@@ -1,9 +1,9 @@
 ## Novidades
 
-- **Estatísticas em gráficos:** toque num valor para destacar, ou em Ver SQL para ver a consulta.
-- **Cortar:** marque o trecho de um vídeo ou áudio, veja antes e salve só o que interessa.
-- **Comprimir:** três níveis, com o tamanho antes e depois.
-- Cortar e comprimir também aparecem no menu Compartilhar e no Histórico.
+- **Informações do arquivo:** toque num item do Histórico para ver duração e resolução, renomear e editar título, artista e álbum.
+- **Categorias:** organize os arquivos e filtre o Histórico por elas.
+- **Atualização automática:** o app procura versão nova no Wi-Fi e se atualiza. Dá para desligar em Configurações.
+- **Cortar:** as miniaturas agora mostram o momento certo do vídeo.
 
 O histórico e os arquivos continuam no lugar ao atualizar.
 

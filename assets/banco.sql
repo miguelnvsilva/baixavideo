@@ -34,7 +34,8 @@ CREATE TABLE arquivo (
   origem_id    INTEGER REFERENCES arquivo(id),
   data_hora    TEXT NOT NULL,
   uri          TEXT,
-  categoria_id INTEGER REFERENCES categoria(id)
+  categoria_id INTEGER REFERENCES categoria(id),
+  oculto       INTEGER NOT NULL DEFAULT 0 -- 1: saiu da lista, mas continua nas estatisticas
 );
 
 -- uma por arquivo, diferente das tags, que podem ser varias

@@ -35,7 +35,7 @@ Ele dorme quando não tem nada para baixar, corre durante um download e reage a 
 
 ![Os nove ícones, de Comum a Lendário](docs/icones.png)
 
-Cada conquista é uma consulta SQL: [`assets/conquistas.sql`](assets/conquistas.sql). O que já foi ganho fica na tabela `conquista`, então limpar o histórico não tira o ícone de ninguém. Imagens geradas com IA.
+Cada conquista é uma consulta SQL: [`assets/conquistas.sql`](assets/conquistas.sql). O que já foi ganho fica na tabela `conquista`, então apagar o histórico não tira o ícone de ninguém. Imagens geradas com IA.
 
 ## Banco de dados
 
@@ -55,6 +55,7 @@ erDiagram
 - `arquivo` só existe quando algo foi salvo no celular.
 - `arquivo_tag` liga vários arquivos a várias tags.
 - `conquista` guarda a meta de cada ícone e quando ele foi ganho. `ganhou_em` vazio quer dizer que ainda não foi.
+- `arquivo.oculto` tira o item da lista sem apagar o dado (soft delete), para as estatísticas continuarem.
 - `categoria` é uma por arquivo, diferente das tags, que podem ser várias.
 - `compressao` guarda o tamanho antes e depois, para somar o espaço economizado.
 - `ferramenta` guarda a versão do yt-dlp, para saber se as falhas começaram depois de uma atualização.

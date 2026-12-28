@@ -58,17 +58,28 @@ public class HistoricoTela extends Base {
         limpar.setBackground(null);
         limpar.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                new AlertDialog.Builder(HistoricoTela.this).setTitle("Limpar o histórico?")
-                        .setMessage("A lista, as tags e as estatísticas são apagadas. Os arquivos continuam no celular.")
-                        .setPositiveButton("Limpar", new DialogInterface.OnClickListener() {
-                            @Override public void onClick(DialogInterface d, int w) { Historico.de(HistoricoTela.this).limpar(); carregar(); }
-                        }).setNegativeButton("Cancelar", null).show();
+                limpar();
             }
         });
         col.addView(limpar, margem(12));
     }
 
     @Override protected void onResume() { super.onResume(); carregar(); }
+
+    private void limpar() {
+        new AlertDialog.Builder(this).setTitle("Limpar histórico")
+                .setMessage("Só a lista: some daqui. As estatísticas ficam.\n\nApagar tudo: zera lista, tags e estatísticas. Não tem volta.\n\nOs vídeos continuam no celular.")
+                .setPositiveButton("Só a lista", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) { Historico.de(HistoricoTela.this).ocultar(0); carregar(); }
+                }).setNeutralButton("Apagar tudo", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        new AlertDialog.Builder(HistoricoTela.this).setTitle("Apagar tudo mesmo?").setMessage("Não tem volta.")
+                                .setPositiveButton("Apagar", new DialogInterface.OnClickListener() {
+                                    @Override public void onClick(DialogInterface x, int y) { Historico.de(HistoricoTela.this).limpar(); carregar(); }
+                                }).setNegativeButton("Cancelar", null).show();
+                    }
+                }).setNegativeButton("Cancelar", null).show();
+    }
 
     private void carregar() {
         filtrar();
@@ -77,7 +88,7 @@ public class HistoricoTela extends Base {
         boolean temMais = achados.size() > limite;
         if (temMais) achados.remove(limite);
         boolean semNada = achados.isEmpty() && q.trim().isEmpty() && categoria.isEmpty();
-        limpar.setVisibility(semNada ? View.GONE : View.VISIBLE);
+        limpar.setVisibility(Historico.de(this).vazio() ? View.GONE : View.VISIBLE);
         busca.setVisibility(semNada ? View.GONE : View.VISIBLE);
         vazio.setText(semNada ? "O que você baixar ou converter aparece aqui." : "Nada encontrado.");
         vazio.setVisibility(achados.isEmpty() ? View.VISIBLE : View.GONE);
@@ -139,7 +150,7 @@ public class HistoricoTela extends Base {
     }
 
     private void menu(final Historico.Item i) {
-        final String info = "Informações", mp3 = "Converter em MP3", cortar = "Cortar", comprimir = "Comprimir", link = "Copiar link", tags = "Editar tags", tirar = "Tirar do histórico", apagar = "Apagar arquivo";
+        final String info = "Informações", mp3 = "Converter em MP3", cortar = "Cortar", comprimir = "Comprimir", link = "Copiar link", tags = "Editar tags", tirar = "Tirar da lista", apagar = "Apagar arquivo";
         final List<String> op = new ArrayList<String>();
         op.add(info);
         if (i.video()) op.add(mp3);
@@ -163,7 +174,7 @@ public class HistoricoTela extends Base {
                 } else if (s.equals(tags)) {
                     editarTags(i);
                 } else if (s.equals(tirar)) {
-                    Historico.de(HistoricoTela.this).remover(i.id);
+                    Historico.de(HistoricoTela.this).ocultar(i.id);
                     carregar();
                 } else {
                     apagar(i);

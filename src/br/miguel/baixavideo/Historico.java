@@ -39,12 +39,12 @@ final class Historico extends SQLiteOpenHelper {
     private static final String BUSCA = "SELECT a.id, a.nome, d.link, a.tipo_arquivo, a.uri, a.tamanho_mb, a.data_hora, "
             + "(SELECT group_concat(t.nome, ', ') FROM arquivo_tag x JOIN tag t ON t.id = x.tag_id WHERE x.arquivo_id = a.id) AS tags, c.nome "
             + "FROM arquivo a LEFT JOIN download d ON d.id = a.download_id LEFT JOIN categoria c ON c.id = a.categoria_id "
-            + "WHERE (a.nome LIKE ?1 ESCAPE '\\' OR d.link LIKE ?1 ESCAPE '\\' OR EXISTS (SELECT 1 FROM arquivo_tag x "
+            + "WHERE a.oculto = 0 AND (a.nome LIKE ?1 ESCAPE '\\' OR d.link LIKE ?1 ESCAPE '\\' OR EXISTS (SELECT 1 FROM arquivo_tag x "
             + "JOIN tag t ON t.id = x.tag_id WHERE x.arquivo_id = a.id AND t.nome LIKE ?1 ESCAPE '\\')) "
             + "AND (?2 = '' OR ifnull(a.categoria_id, 0) = CAST(?2 AS INTEGER)) "
             + "ORDER BY a.data_hora DESC, a.id DESC LIMIT ";
 
-    private static final int VERSAO = 6;
+    private static final int VERSAO = 7;
     private static Historico unico;
     /** Muda a cada alteracao, para a tela saber quando recarregar. */
     static volatile int versao = 1;
@@ -72,11 +72,12 @@ final class Historico extends SQLiteOpenHelper {
         if (de < 2) { daLista(db); return; }
         if (de == 3) db.execSQL("INSERT OR IGNORE INTO conquista (nome, raridade, meta, unidade) VALUES ('Cachorrinho', 'Comum', 1, 'download')");
         else for (String s : Comando.comandos(ler("banco.sql"))) if (de == 2 && s.contains("conquista")) db.execSQL(s); // 1.6
-        for (String s : Comando.comandos(ler("banco.sql"))) {
+        if (de < 6) for (String s : Comando.comandos(ler("banco.sql"))) {
             if (de < 5 && s.startsWith("CREATE TABLE compressao")) db.execSQL(s); // 1.7
             if (s.startsWith("CREATE TABLE categoria") || s.startsWith("INSERT INTO categoria")) db.execSQL(s); // 1.8
         }
-        db.execSQL("ALTER TABLE arquivo ADD COLUMN categoria_id INTEGER REFERENCES categoria(id)");
+        if (de < 6) db.execSQL("ALTER TABLE arquivo ADD COLUMN categoria_id INTEGER REFERENCES categoria(id)");
+        db.execSQL("ALTER TABLE arquivo ADD COLUMN oculto INTEGER NOT NULL DEFAULT 0"); // 1.12
     }
 
     /** Da 1.1 para a 1.2: passa a lista antiga para as tabelas novas. */
@@ -255,7 +256,7 @@ final class Historico extends SQLiteOpenHelper {
     /** {id, nome, quantos arquivos}, em ordem alfabetica. */
     List<String[]> categorias() {
         return linhas(getWritableDatabase(), "SELECT categoria.id, categoria.nome, COUNT(arquivo.id) FROM categoria "
-                + "LEFT JOIN arquivo ON arquivo.categoria_id = categoria.id GROUP BY categoria.id ORDER BY categoria.nome COLLATE LOCALIZED");
+                + "LEFT JOIN arquivo ON arquivo.categoria_id = categoria.id AND arquivo.oculto = 0 GROUP BY categoria.id ORDER BY categoria.nome COLLATE LOCALIZED");
     }
 
     /** nome null tira da categoria; se ela nao existir, cria. */
@@ -321,6 +322,15 @@ final class Historico extends SQLiteOpenHelper {
         versao++;
     }
 
+    /** Tira da lista sem perder o dado. id 0: todos. */
+    void ocultar(long id) {
+        getWritableDatabase().execSQL("UPDATE arquivo SET oculto = 1 WHERE ? IN (0, id)", new Object[] {id});
+        versao++;
+    }
+
+    boolean vazio() { return numero(getWritableDatabase(), "SELECT (SELECT count(*) FROM arquivo) + (SELECT count(*) FROM download)") <= 0; }
+
+    /** Apaga tudo de verdade. */
     void limpar() {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
@@ -444,7 +454,7 @@ final class Historico extends SQLiteOpenHelper {
         SQLiteDatabase db = getWritableDatabase();
         religar(db);
         versao++;
-        return (int) numero(db, "SELECT count(*) FROM arquivo WHERE uri IS NULL");
+        return (int) numero(db, "SELECT count(*) FROM arquivo WHERE uri IS NULL AND oculto = 0");
     }
 
     /**

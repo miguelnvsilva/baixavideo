@@ -25,6 +25,7 @@ SELECT
   arquivo.nome,
   arquivo.tipo_arquivo,
   arquivo.tamanho_mb,
+  arquivo.oculto,
   categoria.nome AS categoria,
   compressao.nivel AS compressao,
   compressao.mb_antes,

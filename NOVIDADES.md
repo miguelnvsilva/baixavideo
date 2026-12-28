@@ -1,6 +1,6 @@
 ## Novidades
 
-- **Configurações em quadrados**, como a tela inicial: tudo aparece sem precisar rolar.
+- **Limpar histórico com duas opções:** só a lista, que mantém as estatísticas, ou apagar tudo.
 
 O histórico e os arquivos continuam no lugar ao atualizar.
 

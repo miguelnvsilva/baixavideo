@@ -15,6 +15,7 @@ App Android de uso pessoal que baixa vídeos por link, converte vídeos em MP3 e
 - Converte vídeos do celular em MP3
 - Guarda histórico com busca e tags
 - Mostra estatísticas calculadas em SQL
+- Faz backup do banco e restaura depois
 - Tema claro ou escuro
 - Atualiza pelo próprio app, buscando nas [Releases](https://github.com/miguelnvsilva/baixavideo/releases)
 

@@ -1,5 +1,12 @@
 package br.miguel.baixavideo;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+import android.app.AlertDialog;
 import android.content.*;
 import android.graphics.Typeface;
 import android.net.Uri;
@@ -8,6 +15,8 @@ import android.view.View;
 import android.widget.*;
 
 public class Configuracoes extends Base {
+    private static final int SALVAR = 1, ABRIR = 2;
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         cabecalho("Configurações");
@@ -33,10 +42,66 @@ public class Configuracoes extends Base {
         });
         final TextView motor = linha("Atualizar motor", "Use se um site parar de baixar");
         clique(motor, new Runnable() { @Override public void run() { atualizarMotor(motor); } });
+        clique(linha("Fazer backup", "Salva histórico, tags e estatísticas num arquivo"), new Runnable() {
+            @Override public void run() {
+                String dia = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+                pedirArquivo(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/octet-stream")
+                        .putExtra(Intent.EXTRA_TITLE, "baixavideo-" + dia + ".backup"), SALVAR);
+            }
+        });
+        clique(linha("Restaurar backup", "Troca o histórico atual pelo do arquivo"), new Runnable() {
+            @Override public void run() { pedirArquivo(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*"), ABRIR); }
+        });
         clique(linha("Código do projeto", "github.com/" + Atualizador.REPO), new Runnable() {
             @Override public void run() { abrir(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/" + Atualizador.REPO))); }
         });
         col.addView(texto("BaixaVideo " + Atualizador.instalada(this), 14, R.color.suave), margem(24));
+    }
+
+    private void pedirArquivo(Intent i, int cod) {
+        for (Tarefa t : Servico.TAREFAS) if (!t.acabou()) { aviso("Espere os downloads terminarem"); return; }
+        try { startActivityForResult(i.addCategory(Intent.CATEGORY_OPENABLE), cod); }
+        catch (ActivityNotFoundException e) { aviso("Nenhum app de arquivos encontrado"); }
+    }
+
+    @Override protected void onActivityResult(int cod, int res, Intent d) {
+        if (res != RESULT_OK || d == null || d.getData() == null) return;
+        final Uri u = d.getData();
+        if (cod == SALVAR) {
+            backup(u, true);
+        } else if (cod == ABRIR) {
+            new AlertDialog.Builder(this).setTitle("Restaurar este backup?")
+                    .setMessage("O histórico, as tags e as estatísticas de agora serão substituídos. Os vídeos do celular não mudam.")
+                    .setPositiveButton("Restaurar", new DialogInterface.OnClickListener() {
+                        @Override public void onClick(DialogInterface x, int w) { backup(u, false); }
+                    }).setNegativeButton("Cancelar", null).show();
+        }
+    }
+
+    /** Usa a fila dos downloads, para nunca mexer no banco enquanto um download grava nele. */
+    private void backup(final Uri u, final boolean salvar) {
+        final Context app = getApplicationContext();
+        Servico.FILA.execute(new Runnable() {
+            @Override public void run() {
+                String m;
+                try {
+                    if (salvar) {
+                        OutputStream o = app.getContentResolver().openOutputStream(u, "wt");
+                        if (o == null) throw new IOException("não abre");
+                        Historico.de(app).salvarBackup(o);
+                    } else {
+                        InputStream i = app.getContentResolver().openInputStream(u);
+                        if (i == null) throw new IOException("não abre");
+                        Historico.de(app).restaurar(i);
+                    }
+                    m = salvar ? "Backup salvo" : "Backup restaurado";
+                } catch (Exception e) {
+                    m = "Não deu certo: " + e.getMessage();
+                }
+                final String msg = m;
+                runOnUiThread(new Runnable() { @Override public void run() { Toast.makeText(app, msg, Toast.LENGTH_LONG).show(); } });
+            }
+        });
     }
 
     private void clique(TextView valor, final Runnable r) {

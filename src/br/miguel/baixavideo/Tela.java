@@ -18,15 +18,15 @@ public class Tela extends Base {
         col.addView(nome, margem(36));
         col.addView(texto("Baixe, converta e organize seus vídeos.", 16, R.color.suave), margem(2));
 
-        LinearLayout baixar = botaoGrande(R.drawable.seta, "Baixar vídeo", "Cole um link do TikTok, YouTube, X e outros", true, BaixarTela.class);
+        LinearLayout baixar = botaoGrande(R.drawable.seta, 5, "Baixar vídeo", "Cole um link do TikTok, YouTube, X e outros", true, BaixarTela.class);
         LinearLayout.LayoutParams p = margem(28);
         baixar.setMinimumHeight(dp(128));
         col.addView(baixar, p);
-        dupla(botaoGrande(R.drawable.musica, "Converter em MP3", null, false, ConverterTela.class),
-                botaoGrande(R.drawable.relogio, "Histórico", null, false, HistoricoTela.class));
-        dupla(botaoGrande(R.drawable.grafico, "Estatísticas", null, false, Estatisticas.class),
-                botaoGrande(R.drawable.ajustes, "Configurações", null, false, Configuracoes.class));
-        LinearLayout at = botaoGrande(R.drawable.renovar, "Atualizar app", " ", false, AtualizarTela.class);
+        dupla(botaoGrande(R.drawable.musica, 6, "Converter em MP3", null, false, ConverterTela.class),
+                botaoGrande(R.drawable.relogio, 2, "Histórico", null, false, HistoricoTela.class));
+        dupla(botaoGrande(R.drawable.grafico, 5, "Estatísticas", null, false, Estatisticas.class),
+                botaoGrande(R.drawable.ajustes, 4, "Configurações", null, false, Configuracoes.class));
+        LinearLayout at = botaoGrande(R.drawable.renovar, 4, "Atualizar app", " ", false, AtualizarTela.class);
         novidade = (TextView) at.getChildAt(2);
         p = margem(12);
         at.setMinimumHeight(dp(104));
@@ -67,7 +67,7 @@ public class Tela extends Base {
         col.addView(l, margem(12));
     }
 
-    private LinearLayout botaoGrande(int icone, String titulo, String sub, boolean cheio, final Class<?> tela) {
+    private LinearLayout botaoGrande(int icone, int borda, String titulo, String sub, boolean cheio, final Class<?> tela) {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
         l.setGravity(Gravity.BOTTOM);
@@ -75,6 +75,7 @@ public class Tela extends Base {
         l.setBackground(toque(cheio ? fundo(R.color.destaque, R.color.destaque) : fundo(R.color.cartao, R.color.linha)));
         ImageView i = new ImageView(this);
         i.setImageResource(icone);
+        i.setTranslationX(-dp(28) * borda / 24f); // tira a margem do desenho, para alinhar com o texto
         i.setColorFilter(getColor(cheio ? R.color.sobre : R.color.texto));
         l.addView(i, new LinearLayout.LayoutParams(dp(28), dp(28)));
         TextView t = texto(titulo, cheio ? 20 : 16, cheio ? R.color.sobre : R.color.texto);

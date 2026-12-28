@@ -50,7 +50,7 @@ final class Tarefa {
             case FINALIZANDO: return "Finalizando…";
             case PRONTO: return mime.startsWith("video/") ? "Salvo em Movies/BaixaVideo"
                     : mime.startsWith("audio/") ? "Salvo em Music/BaixaVideo" : "Salvo em Download/BaixaVideo";
-            case ERRO: return erro;
+            case ERRO: return "Deu erro aí, meça suas ações, parça.\n" + erro;
             case CANCELADO: return "Cancelado";
             default:
                 String s = origem != null ? "Convertendo em MP3" : audio ? "Baixando áudio" : "Baixando";

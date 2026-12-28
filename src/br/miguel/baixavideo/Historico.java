@@ -4,12 +4,13 @@ import android.content.ContentUris;
 import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
+import android.database.DatabaseErrorHandler;
 import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteException;
 import android.database.sqlite.SQLiteOpenHelper;
 import android.net.Uri;
 import android.provider.MediaStore;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
+import java.io.*;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -259,6 +260,108 @@ final class Historico extends SQLiteOpenHelper {
             db.endTransaction();
         }
         versao++;
+    }
+
+    /** Copia o banco inteiro para o arquivo que a pessoa escolheu. */
+    synchronized void salvarBackup(OutputStream out) throws IOException {
+        SQLiteDatabase db = getWritableDatabase();
+        Cursor c = db.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null); // junta no arquivo o que ainda estava a parte
+        c.moveToFirst();
+        c.close();
+        Pacote.copiar(new FileInputStream(db.getPath()), out);
+    }
+
+    /** Troca o banco pelo do backup, so depois de conferir que ele e valido. */
+    synchronized void restaurar(InputStream in) throws IOException {
+        File novo = new File(ctx.getCacheDir(), "restaurar.db");
+        SQLiteDatabase.deleteDatabase(novo);
+        try {
+            Pacote.copiar(in, new FileOutputStream(novo));
+            conferir(novo);
+            getWritableDatabase();
+            File atual = ctx.getDatabasePath("historico.db");
+            close();
+            SQLiteDatabase.deleteDatabase(atual);
+            if (!novo.renameTo(atual)) throw new IOException("não consegui trocar o banco");
+        } finally {
+            SQLiteDatabase.deleteDatabase(novo);
+        }
+        religar(getWritableDatabase());
+        versao++;
+    }
+
+    private static void conferir(File f) throws IOException {
+        SQLiteDatabase db = null;
+        try {
+            // sem o tratador padrao, que apagaria um arquivo invalido
+            db = SQLiteDatabase.openDatabase(f.getPath(), null, SQLiteDatabase.OPEN_READWRITE, new DatabaseErrorHandler() {
+                @Override public void onCorruption(SQLiteDatabase d) { }
+            });
+            if (db.getVersion() != 2) throw new IOException("Esse arquivo não é um backup do BaixaVideo.");
+            Cursor c = db.rawQuery("PRAGMA integrity_check", null);
+            boolean ok = c.moveToFirst() && "ok".equals(c.getString(0));
+            c.close();
+            if (!ok) throw new IOException("O backup está corrompido.");
+            for (String t : new String[] {"site", "ferramenta", "download", "arquivo", "tag", "arquivo_tag"})
+                numero(db, "SELECT count(*) FROM " + t);
+        } catch (SQLiteException e) {
+            throw new IOException("Esse arquivo não é um backup do BaixaVideo.");
+        } finally {
+            if (db != null) db.close();
+        }
+    }
+
+    /**
+     * Em outro celular, o mesmo endereco pode ser de outro video. Confere cada um pelo nome e tamanho,
+     * procura de novo na pasta BaixaVideo e, se nao achar, deixa o arquivo sem endereco.
+     */
+    private void religar(SQLiteDatabase db) {
+        Cursor c = db.rawQuery("SELECT id, nome, tipo_arquivo, tamanho_mb, uri FROM arquivo WHERE uri IS NOT NULL", null);
+        List<Object[]> trocar = new ArrayList<Object[]>();
+        try {
+            while (c.moveToNext()) {
+                if (mesmo(Uri.parse(c.getString(4)), c.getString(1), c.getDouble(3))) continue;
+                Uri achado = "outro".equals(c.getString(2)) ? null : procurar("video".equals(c.getString(2))
+                        ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, c.getString(1), c.getDouble(3));
+                trocar.add(new Object[] {achado == null ? null : achado.toString(), c.getLong(0)});
+            }
+        } finally {
+            c.close();
+        }
+        for (Object[] t : trocar) db.execSQL("UPDATE arquivo SET uri = ? WHERE id = ?", t);
+    }
+
+    private static boolean bate(Cursor c, String nome, double mb) {
+        String n = c.getString(0);
+        return n != null && n.startsWith(nome) && Math.abs(c.getLong(1) / 1048576.0 - mb) < 0.02;
+    }
+
+    private boolean mesmo(Uri u, String nome, double mb) {
+        try {
+            Cursor c = ctx.getContentResolver().query(u, new String[] {"_display_name", "_size"}, null, null, null);
+            if (c == null) return false;
+            try {
+                return c.moveToFirst() && bate(c, nome, mb);
+            } finally {
+                c.close();
+            }
+        } catch (RuntimeException semAcesso) {
+            return false;
+        }
+    }
+
+    private Uri procurar(Uri colecao, String nome, double mb) {
+        try {
+            Cursor c = ctx.getContentResolver().query(colecao, new String[] {"_display_name", "_size", "_id"},
+                    "_data LIKE ?", new String[] {"%/BaixaVideo/%"}, null);
+            if (c == null) return null;
+            try {
+                while (c.moveToNext()) if (bate(c, nome, mb)) return ContentUris.withAppendedId(colecao, c.getLong(2));
+            } finally {
+                c.close();
+            }
+        } catch (RuntimeException semAcesso) { }
+        return null;
     }
 
     /** Primeira linha: nomes das colunas. */

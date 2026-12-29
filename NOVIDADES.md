@@ -1,5 +1,8 @@
 ## Novidades
 
+- **Colocar figurinha na foto:** escolha do teclado do celular ou da busca do KLIPY. Um dedo arrasta, dois mudam o tamanho e giram.
+- **O fundo da figurinha sai sozinho**, no próprio celular. Se errar, toque em Voltar o fundo.
+- Em teste: o KLIPY pede uma chave grátis, e GIF entra parado.
 - **Baixar imagem por link:** na tela Baixar, escolha Imagem. Também aparece no Compartilhar. Funciona com o que é público; alguns sites podem pedir login.
 - **Aviso no topo da tela inicial** quando sair uma versão nova. É só tocar para atualizar.
 - **Imagens no histórico**, com tags, categorias e atalho para melhorar.

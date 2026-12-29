@@ -239,7 +239,7 @@ public class Servico extends Service {
         String l, erro = "";
         while ((l = r.readLine()) != null) {
             if (l.startsWith("VERSAO ")) t.motor = l.substring(7).trim();
-            else if (l.startsWith("ERROR:") || l.contains("[error]") || l.startsWith("gallery-dl:")) erro += l + "\n";
+            else if (l.startsWith("ERROR:") || l.contains("[error]") || l.startsWith("gallery-dl:") || l.startsWith("instagram:")) erro += l + "\n";
         }
         p.waitFor();
         List<File> r2 = new ArrayList<File>();

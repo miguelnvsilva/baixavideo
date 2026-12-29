@@ -15,8 +15,6 @@ def baixados(pasta):
 
 def pelo_gallery_dl(pasta, limite, link):
     import gallery_dl
-    from gallery_dl.version import __version__
-    print("VERSAO", __version__, flush=True)
     sys.argv = ["gallery-dl", "--config-ignore", "--no-input", "--no-mtime", "--no-part", "-D", pasta, "--range", "1-" + limite,
                 "--filter", "extension in ('jpg','jpeg','png','webp','gif','heic','avif')", "-R", "2", "--http-timeout", "30",
                 "-o", "cache.file=" + os.path.join(os.environ.get("TMPDIR", pasta), "gallery-dl.sqlite3"), "-o", "videos=false", "--", link]
@@ -41,6 +39,38 @@ def capa(pagina, endereco):
         if achadas.get(nome):
             return urljoin(endereco, achadas[nome].strip()), achadas.get("og:title") or ""
     return None, ""
+
+
+def do_instagram(pagina):
+    """Fotos da pagina de incorporacao, que e publica: todas do carrossel, se ela listar; senao, a que aparece."""
+    t = re.sub(r"\\+u0026", "&", re.sub(r"\\+([/\"])", r"\1", pagina))
+    achadas = re.findall(r'"display_url"\s*:\s*"(https://[^"\\]+)"', t)
+    if not achadas:
+        for tag in re.findall(r"<img\b[^>]*>", pagina, re.I):
+            if "EmbeddedMediaImage" not in tag:
+                continue
+            opcoes = [(int(w), u) for u, w in re.findall(r"(https://\S+)\s+(\d+)w", html.unescape(tag))]
+            src = re.search(r"\bsrc=[\"']([^\"']+)", tag)
+            achadas.append(max(opcoes)[1] if opcoes else html.unescape(src.group(1)) if src else "")
+    unicas = {}
+    for u in achadas:
+        if u:
+            unicas.setdefault(urlsplit(u).path.rsplit("/", 1)[-1], u)
+    return list(unicas.values())
+
+
+def pelo_instagram(pasta, limite, link):
+    m = re.search(r"instagram\.com/(?:[\w.]+/)?(?:p|reel|tv)/([\w-]+)", link)
+    if not m:
+        return
+    import requests
+    s = requests.Session()
+    s.headers["User-Agent"] = NAVEGADOR
+    r = s.get("https://www.instagram.com/p/%s/embed/captioned/" % m.group(1), timeout=30)
+    fotos = do_instagram(r.text)
+    print("instagram:", r.status_code, len(r.text), "letras,", len(fotos), "fotos", flush=True)
+    for i, u in enumerate(fotos[:limite], 1):
+        gravar(s.get(u, timeout=30, stream=True), pasta, "instagram_%s_%02d" % (m.group(1), i))
 
 
 def gravar(r, pasta, nome):
@@ -82,7 +112,15 @@ def pela_pagina(pasta, link):
 
 
 def main():
+    from gallery_dl.version import __version__
+    print("VERSAO", __version__, flush=True)
     pasta, limite, link = sys.argv[1:4]
+    try:
+        pelo_instagram(pasta, int(limite), link)
+    except Exception as e:
+        print("instagram:", type(e).__name__, e, flush=True)
+    if baixados(pasta):
+        return 0
     try:
         pelo_gallery_dl(pasta, limite, link)
     except Exception as e:

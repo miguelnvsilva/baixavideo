@@ -168,13 +168,13 @@ public class HistoricoTela extends Base {
     }
 
     private void menu(final Historico.Item i) {
-        final String info = "Informações", mp3 = "Converter em MP3", cortar = "Cortar", comprimir = "Comprimir", melhorar = "Melhorar imagem", link = "Copiar link", tags = "Editar tags", tirar = "Tirar da lista", apagar = "Apagar arquivo";
+        final String info = "Informações", mp3 = "Converter em MP3", cortar = "Cortar", comprimir = "Comprimir", melhorar = "Melhorar imagem", colar = "Colocar figurinha", link = "Copiar link", tags = "Editar tags", tirar = "Tirar da lista", apagar = "Apagar arquivo";
         final List<String> op = new ArrayList<String>();
         op.add(info);
         if (i.video()) op.add(mp3);
         if (i.video() || "audio".equals(i.tipo)) op.add(cortar);
         if (i.video()) op.add(comprimir);
-        if ("imagem".equals(i.tipo)) op.add(melhorar);
+        if ("imagem".equals(i.tipo)) { op.add(melhorar); op.add(colar); }
         op.add(tags);
         if (i.link != null) op.add(link);
         op.add(tirar);
@@ -182,8 +182,8 @@ public class HistoricoTela extends Base {
         new AlertDialog.Builder(this).setItems(op.toArray(new String[0]), new DialogInterface.OnClickListener() {
             @Override public void onClick(DialogInterface d, int w) {
                 String s = op.get(w);
-                if (s.equals(mp3) || s.equals(cortar) || s.equals(comprimir) || s.equals(melhorar)) {
-                    Class<?> tela = s.equals(mp3) ? ConverterTela.class : s.equals(cortar) ? CortarTela.class : s.equals(melhorar) ? MelhorarTela.class : ComprimirTela.class;
+                if (s.equals(mp3) || s.equals(cortar) || s.equals(comprimir) || s.equals(melhorar) || s.equals(colar)) {
+                    Class<?> tela = s.equals(mp3) ? ConverterTela.class : s.equals(cortar) ? CortarTela.class : s.equals(melhorar) ? MelhorarTela.class : s.equals(colar) ? ColarTela.class : ComprimirTela.class;
                     if (existe(i)) startActivity(new Intent(HistoricoTela.this, tela).setAction(Intent.ACTION_SEND)
                             .setPackage(getPackageName()).putExtra(Intent.EXTRA_STREAM, i.uri).putExtra(MidiaTela.ORIGEM, i.id));
                 } else if (s.equals(info)) {

@@ -82,6 +82,25 @@ final class Motor {
         return rodar(cmd);
     }
 
+    /** Separa a figura do fundo, com o modelo de assets/recorte. A saida tem um byte por ponto. */
+    Process recortar(File de, int largura, int altura, File para) throws IOException {
+        File pasta = new File(ctx.getNoBackupFilesDir(), "recorte");
+        pasta.mkdirs();
+        List<String> cmd = new ArrayList<String>();
+        cmd.add(new File(bin, "libampliador.so").getPath());
+        cmd.add("recortar");
+        for (String nome : new String[] {"recorte.param", "recorte.bin"}) {
+            File f = new File(pasta, nome), novo = new File(pasta, "novo");
+            if (!f.exists()) {
+                Pacote.copiar(ctx.getAssets().open("recorte/" + nome), new FileOutputStream(novo));
+                if (!novo.renameTo(f)) throw new IOException("nao consegui preparar o modelo");
+            }
+            cmd.add(f.getPath());
+        }
+        for (Object o : new Object[] {de, largura, altura, para}) cmd.add(String.valueOf(o));
+        return rodar(cmd);
+    }
+
     private Process rodar(List<String> cmd) throws IOException {
         ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true);
         Map<String, String> env = pb.environment();

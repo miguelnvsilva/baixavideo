@@ -1,5 +1,6 @@
 package br.miguel.baixavideo;
 
+import android.content.Context;
 import android.graphics.*;
 import android.media.ExifInterface;
 import android.os.Build;
@@ -17,13 +18,34 @@ final class Imagem {
         BitmapFactory.decodeFile(f.getPath(), o);
         if (o.outWidth <= 0) throw new IOException("invalid data");
         if (Comando.vezes(o.outWidth, o.outHeight) == 0) throw new IOException("imagem grande: " + o.outWidth + "x" + o.outHeight);
-        o = new BitmapFactory.Options();
+        return emPe(f, opcoes());
+    }
+
+    /** Abre a imagem em pe, diminuida ate caber em tantos pontos. */
+    static Bitmap reduzida(File f, long pontos) throws IOException {
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(f.getPath(), o);
+        if (o.outWidth <= 0) throw new IOException("invalid data");
+        int s = 1;
+        while ((long) o.outWidth * o.outHeight / s / s > pontos) s *= 2;
+        o = opcoes();
+        o.inSampleSize = s;
+        return emPe(f, o);
+    }
+
+    private static BitmapFactory.Options opcoes() {
+        BitmapFactory.Options o = new BitmapFactory.Options();
         o.inPreferredConfig = Bitmap.Config.ARGB_8888;
         if (Build.VERSION.SDK_INT >= 26) try { // API 26, por reflexao: todas as cores no mesmo padrao, o sRGB
             Class<?> cs = Class.forName("android.graphics.ColorSpace"), nomes = Class.forName("android.graphics.ColorSpace$Named");
             Object srgb = cs.getMethod("get", nomes).invoke(null, nomes.getField("SRGB").get(null));
             BitmapFactory.Options.class.getField("inPreferredColorSpace").set(o, srgb);
         } catch (Exception semEspaco) { }
+        return o;
+    }
+
+    private static Bitmap emPe(File f, BitmapFactory.Options o) throws IOException {
         Bitmap b = BitmapFactory.decodeFile(f.getPath(), o);
         if (b == null) throw new IOException("invalid data");
         int g = 0;
@@ -57,6 +79,33 @@ final class Imagem {
         try {
             if (!b.compress(f.getName().endsWith(".png") ? Bitmap.CompressFormat.PNG : Bitmap.CompressFormat.JPEG, 95, o)) throw new IOException("no space left");
         } finally { o.close(); }
+    }
+
+    /** Copia da figurinha sem o fundo, ou null se ela ja vem sem fundo ou se nao deu para separar. */
+    static Bitmap tirarFundo(Context c, Bitmap b) throws Exception {
+        int w = b.getWidth(), h = b.getHeight();
+        int[] p = new int[w * h];
+        b.getPixels(p, 0, w, 0, 0, w, h);
+        if (Recorte.semFundo(p, w, h)) return null;
+        if (!Recorte.tirarLiso(p, w, h)) {
+            File de = File.createTempFile("figura", null, c.getCacheDir()), para = File.createTempFile("figura", null, c.getCacheDir());
+            try {
+                gravarPontos(b, de);
+                Process x = new Motor(c).recortar(de, w, h, para);
+                BufferedReader r = new BufferedReader(new InputStreamReader(x.getInputStream(), "UTF-8"));
+                String l, ultima = "";
+                while ((l = r.readLine()) != null) ultima = l;
+                if (x.waitFor() != 0) throw new IOException("recorte: " + ultima);
+                byte[] figura = new byte[p.length];
+                DataInputStream in = new DataInputStream(new FileInputStream(para));
+                try { in.readFully(figura); } finally { in.close(); }
+                if (!Recorte.aplicar(p, figura)) return null;
+            } finally {
+                de.delete();
+                para.delete();
+            }
+        }
+        return Bitmap.createBitmap(p, w, h, Bitmap.Config.ARGB_8888);
     }
 
     /** Um pedaco do meio, para a comparacao. */

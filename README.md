@@ -85,7 +85,7 @@ Consultas: [`assets/consultas.sql`](assets/consultas.sql). O app roda essas mesm
 
 ## Tecnologias
 
-SQLite, SQL, Java (Android), [yt-dlp](https://github.com/yt-dlp/yt-dlp), [gallery-dl](https://github.com/mikf/gallery-dl) (GPL-2.0, executado à parte), ffmpeg, [ncnn](https://github.com/Tencent/ncnn) com os modelos do [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) (BSD-3) e [youtubedl-android](https://github.com/yausername/youtubedl-android).
+SQLite, SQL, Java (Android), [yt-dlp](https://github.com/yt-dlp/yt-dlp), [gallery-dl](https://github.com/mikf/gallery-dl) (GPL-2.0, executado à parte), ffmpeg, [ncnn](https://github.com/Tencent/ncnn) com os modelos do [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) (BSD-3) e do [U-2-Net](https://github.com/xuebinqin/U-2-Net) (Apache-2.0), figurinhas do [KLIPY](https://klipy.com) e [youtubedl-android](https://github.com/yausername/youtubedl-android).
 
 Publicação automática com [GitHub Actions](.github/workflows/release.yml): a cada versão nova, o workflow monta o APK, confere a assinatura e cria a Release.
 

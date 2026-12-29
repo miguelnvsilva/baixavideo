@@ -7,6 +7,7 @@ Compilar no Ubuntu/Mint:
   sudo apt install aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 default-jdk zip python3-venv
   git clone --depth 1 https://github.com/yausername/youtubedl-android motor
   python3 -m venv v && v/bin/pip install "yt-dlp[default]"
+  native/compilar.sh <pasta do Android NDK>   (ampliador de imagens; opcional)
   ./compilar.sh "$PWD/motor" "$(echo $PWD/v/lib/python3*/site-packages)" arm64-v8a
 
 chave.jks (senha: baixavideo) assina o app. Guarde e nao publique: sem ela,

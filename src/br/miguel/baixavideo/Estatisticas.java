@@ -121,24 +121,6 @@ public class Estatisticas extends Base {
         return s.matches("\\d+") ? s + "p" : s;
     }
 
-    private View tabela(List<String[]> linhas) {
-        TableLayout tab = new TableLayout(this);
-        for (int i = 0; i < linhas.size(); i++) {
-            TableRow r = new TableRow(this);
-            String[] l = linhas.get(i);
-            for (int j = 0; j < l.length; j++) {
-                TextView c = texto(l[j], i == 0 ? 13 : 15, i == 0 ? R.color.suave : R.color.texto);
-                c.setPadding(0, dp(4), j == l.length - 1 ? 0 : dp(12), dp(4));
-                if (j > 0) c.setGravity(Gravity.END);
-                r.addView(c);
-            }
-            tab.addView(r);
-        }
-        tab.setColumnStretchable(0, true);
-        tab.setColumnShrinkable(0, true);
-        return tab;
-    }
-
     private void exportar() {
         LinearLayout c = cartao();
         c.setPadding(dp(16), dp(14), dp(16), dp(6));

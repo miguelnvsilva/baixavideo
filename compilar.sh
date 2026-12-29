@@ -6,6 +6,7 @@ cd "$(dirname "$0")"
 ABI=${3:-arm64-v8a}; JAR=/usr/lib/android-sdk/platforms/android-23/android.jar
 rm -rf build; mkdir -p assets build/gen build/cls build/out
 python3 motor.py "$1" "$2" $ABI build/out
+if [ -f libampliador.so ]; then cp libampliador.so build/out/lib/$ABI/; else echo "Sem libampliador.so: Melhorar imagem não vai funcionar (veja native/compilar.sh)"; fi
 aapt package -f -m -J build/gen -M AndroidManifest.xml -S res -A assets -I $JAR -F build/base.apk
 javac -nowarn -encoding UTF-8 -source 8 -target 8 -bootclasspath $JAR -d build/cls $(find src build/gen -name '*.java') > build/javac.txt 2>&1 || { cat build/javac.txt; exit 1; }
 test -f build/cls/br/miguel/baixavideo/Inicio.class

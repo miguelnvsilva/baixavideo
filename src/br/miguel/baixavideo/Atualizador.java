@@ -25,6 +25,7 @@ final class Atualizador {
     static final class Versao {
         String nome, notas, url, sha;
         long tamanho;
+        int baixada;
     }
 
     interface Progresso { void em(int pct); }
@@ -103,6 +104,17 @@ final class Atualizador {
         return melhor;
     }
 
+    /** Versoes publicas, da mais nova para a mais antiga. */
+    static java.util.List<Versao> publicas() throws Exception {
+        java.util.List<Versao> r = new java.util.ArrayList<Versao>();
+        JSONArray rs = new JSONArray(texto("https://api.github.com/repos/" + REPO + "/releases?per_page=100"));
+        for (int i = 0; i < rs.length(); i++) {
+            JSONObject j = rs.getJSONObject(i);
+            if (!j.optBoolean("draft") && !j.optBoolean("prerelease")) r.add(ler(j));
+        }
+        return r;
+    }
+
     private static String texto(String url) throws IOException {
         ByteArrayOutputStream o = new ByteArrayOutputStream();
         Pacote.copiar(abrir(url).getInputStream(), o);
@@ -120,6 +132,7 @@ final class Atualizador {
             v.url = a.getString("browser_download_url");
             v.tamanho = a.getLong("size");
             String d = a.isNull("digest") ? "" : a.optString("digest");
+            v.baixada = a.optInt("download_count");
             v.sha = d.startsWith("sha256:") ? d.substring(7) : null;
             break;
         }

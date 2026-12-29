@@ -4,7 +4,7 @@ import android.net.Uri;
 
 final class Tarefa {
     static final int FILA = 0, PREPARANDO = 1, BAIXANDO = 2, FINALIZANDO = 3, PRONTO = 4, ERRO = 5, CANCELADO = 6;
-    static final int BAIXAR = 0, MP3 = 1, CORTAR = 2, COMPRIMIR = 3;
+    static final int BAIXAR = 0, MP3 = 1, CORTAR = 2, COMPRIMIR = 3, MELHORAR = 4;
     final int id, tipo;
     /** Trecho do corte, em segundos. */
     final double ini, fim;
@@ -18,8 +18,10 @@ final class Tarefa {
     volatile int estado = FILA;
     volatile double pct = -1, vel, mbAntes, mbDepois;
     volatile boolean audio, cancelar;
-    volatile String titulo, erro, detalhe, mime;
+    volatile String titulo, erro, detalhe, mime, motor;
     volatile Uri uri;
+    /** Pedaco da imagem, para mostrar a diferenca. */
+    volatile android.graphics.Bitmap antes, depois;
     volatile Process processo;
 
     Tarefa(int id, String url, String qualidade) {
@@ -45,9 +47,9 @@ final class Tarefa {
         titulo = nome;
     }
 
-    String fazendo() { return new String[] {"Baixando vídeo", "Convertendo em MP3", "Cortando", "Comprimindo"}[tipo]; }
-    String pronto() { return new String[] {"Download pronto", "MP3 pronto", "Corte pronto", "Vídeo comprimido"}[tipo]; }
-    String falhou() { return new String[] {"Não foi possível baixar", "Não foi possível converter", "Não foi possível cortar", "Não foi possível comprimir"}[tipo]; }
+    String fazendo() { return new String[] {"Baixando vídeo", "Convertendo em MP3", "Cortando", "Comprimindo", "Melhorando imagem"}[tipo]; }
+    String pronto() { return new String[] {"Download pronto", "MP3 pronto", "Corte pronto", "Vídeo comprimido", "Imagem melhorada"}[tipo]; }
+    String falhou() { return new String[] {"Não foi possível baixar", "Não foi possível converter", "Não foi possível cortar", "Não foi possível comprimir", "Não foi possível melhorar"}[tipo]; }
 
     private String economia() {
         if (tipo != COMPRIMIR) return "";
@@ -68,7 +70,7 @@ final class Tarefa {
             case PREPARANDO: return "Preparando…";
             case FINALIZANDO: return "Finalizando…";
             case PRONTO: return economia() + (mime.startsWith("video/") ? "Salvo em Movies/BaixaVideo"
-                    : mime.startsWith("audio/") ? "Salvo em Music/BaixaVideo" : "Salvo em Download/BaixaVideo");
+                    : mime.startsWith("image/") ? "Salvo em Pictures/BaixaVideo" : mime.startsWith("audio/") ? "Salvo em Music/BaixaVideo" : "Salvo em Download/BaixaVideo");
             case ERRO: return erro;
             case CANCELADO: return "Cancelado";
             default:

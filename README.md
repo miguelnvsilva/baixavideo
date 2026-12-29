@@ -18,12 +18,14 @@ App Android de uso pessoal que baixa vídeos por link, converte vídeos em MP3 e
 - Converte em MP3 vídeos e áudios do celular, inclusive os do WhatsApp
 - Corta um trecho de vídeo ou áudio, vendo antes
 - Comprime vídeos em três níveis e mostra o tamanho antes e depois
+- Aumenta e melhora imagens no próprio celular, sem enviar a ninguém
 - Guarda histórico com busca, tags e categorias
 - Mostra duração e resolução, renomeia e edita título, artista e álbum
 - Mostra estatísticas em gráficos, calculadas em SQL
 - Faz backup do banco e restaura depois
 - Tem ícones que a pessoa libera usando o app, com raridade e metas
 - Tema claro ou escuro
+- Copia um diagnóstico quando algo falha, para facilitar o conserto
 - Recebe sugestões por um formulário, sem pedir e-mail
 - Atualiza sozinho no Wi-Fi, buscando nas [Releases](https://github.com/miguelnvsilva/baixavideo/releases)
 
@@ -80,7 +82,7 @@ Consultas: [`assets/consultas.sql`](assets/consultas.sql). O app roda essas mesm
 
 ## Tecnologias
 
-SQLite, SQL, Java (Android), [yt-dlp](https://github.com/yt-dlp/yt-dlp), ffmpeg e [youtubedl-android](https://github.com/yausername/youtubedl-android).
+SQLite, SQL, Java (Android), [yt-dlp](https://github.com/yt-dlp/yt-dlp), ffmpeg, [ncnn](https://github.com/Tencent/ncnn) com os modelos do [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) (BSD-3) e [youtubedl-android](https://github.com/yausername/youtubedl-android).
 
 Publicação automática com [GitHub Actions](.github/workflows/release.yml): a cada versão nova, o workflow monta o APK, confere a assinatura e cria a Release.
 

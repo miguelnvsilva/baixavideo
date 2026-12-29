@@ -84,6 +84,14 @@ public class Configuracoes extends Base {
         clique(linha(R.drawable.codigo, 2, "Código do projeto", "github.com/" + Atualizador.REPO), new Runnable() {
             @Override public void run() { abrir(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/" + Atualizador.REPO))); }
         });
+        if (Atualizador.dono(this)) {
+            clique(linha(R.drawable.grafico, 5, "Painel do app", "Downloads por versão"), new Runnable() {
+                @Override public void run() { ir(PainelTela.class); }
+            });
+            clique(linha(R.drawable.banco, 2, "Saúde do banco", "Conferência e falhas"), new Runnable() {
+                @Override public void run() { ir(SaudeTela.class); }
+            });
+        }
         col.addView(texto("BaixaVideo " + Atualizador.instalada(this), 14, R.color.suave), margem(24));
     }
 

@@ -27,7 +27,7 @@ abstract class ComTarefas extends Base {
         int estado = -1;
         TextView titulo, status;
         ProgressBar barra;
-        LinearLayout botoes, cartao;
+        LinearLayout botoes, cartao, diagnostico;
     }
 
     abstract boolean minha(Tarefa t);
@@ -77,6 +77,12 @@ abstract class ComTarefas extends Base {
             l.barra.setVisibility(l.t.acabou() ? View.GONE : View.VISIBLE);
             l.status.setTextColor(getColor(e == Tarefa.ERRO ? R.color.erro : R.color.suave));
             if (acabavel) montarBotoes(l);
+            if (e == Tarefa.PRONTO && l.t.depois != null) {
+                LinearLayout.LayoutParams p = margem(10);
+                p.bottomMargin = dp(4);
+                l.cartao.addView(new Comparar(this, l.t.antes, l.t.depois), l.cartao.indexOfChild(l.botoes), p);
+                l.cartao.addView(texto("Arraste para comparar. É um pedaço ampliado da imagem.", 13, R.color.suave), l.cartao.indexOfChild(l.botoes));
+            }
             if (e == Tarefa.PRONTO && l.t.tipo == Tarefa.COMPRIMIR) {
                 Grafico g = new Grafico(this, Grafico.BARRAS, new String[] {"Antes", "Depois"}, new double[] {l.t.mbAntes, l.t.mbDepois},
                         new String[] {Comando.mb(l.t.mbAntes), Comando.mb(l.t.mbDepois)}, 1);
@@ -103,9 +109,18 @@ abstract class ComTarefas extends Base {
         return l;
     }
 
+    private void copiarDiagnostico(Tarefa t) {
+        String formato = t.tipo != Tarefa.BAIXAR ? null : "mp3".equals(t.qualidade) ? "Áudio (MP3)" : "Vídeo, " + t.qualidade;
+        String acao = new String[] {"Baixar", "Converter em MP3", "Cortar", "Comprimir", "Melhorar imagem"}[t.tipo];
+        copiar("diagnóstico", Comando.diagnostico(Atualizador.instalada(this), Build.VERSION.RELEASE, Build.MANUFACTURER + " " + Build.MODEL,
+                acao, formato, t.motor, t.url, t.detalhe));
+    }
+
     private void montarBotoes(final Linha l) {
         final Tarefa t = l.t;
         l.botoes.removeAllViews();
+        if (l.diagnostico != null) l.cartao.removeView(l.diagnostico);
+        l.diagnostico = null;
         if (!t.acabou()) {
             acao(l.botoes, "Cancelar", new Runnable() { @Override public void run() { t.cancelar(); } });
         } else if (t.estado == Tarefa.PRONTO) {
@@ -130,6 +145,16 @@ abstract class ComTarefas extends Base {
                             }).setNegativeButton("Fechar", null).show();
                 }
             });
+            if (t.estado == Tarefa.ERRO && t.detalhe != null) {
+                l.diagnostico = new LinearLayout(this);
+                l.diagnostico.setOrientation(LinearLayout.VERTICAL);
+                acao(l.diagnostico, "Copiar diagnóstico", new Runnable() { @Override public void run() { copiarDiagnostico(t); } });
+                TextView nota = texto(t.url != null ? "Para enviar a quem cuida do app. Inclui o link e o modelo do celular."
+                        : "Para enviar a quem cuida do app. Inclui o modelo do celular.", 13, R.color.suave);
+                nota.setPadding(0, 0, 0, dp(8));
+                l.diagnostico.addView(nota);
+                l.cartao.addView(l.diagnostico);
+            }
         }
     }
 }

@@ -198,6 +198,15 @@ final class Comando {
         return r;
     }
 
+    /** Texto que a pessoa manda para quem cuida do app. Valor null fica de fora. */
+    static String diagnostico(String app, String android, String celular, String acao, String formato, String motor, String link, String erro) {
+        StringBuilder r = new StringBuilder("Diagnóstico do BaixaVideo");
+        String[][] ls = {{"App", app}, {"Android", android}, {"Celular", celular}, {"Ação", acao}, {"Site", link == null ? null : site(link)},
+                {"Formato", formato}, {"Motor", motor}, {"Link", link}, {"Erro", erro == null ? null : erro.length() > 1500 ? erro.substring(0, 1500) + "…" : erro}};
+        for (String[] l : ls) if (l[1] != null) r.append('\n').append(l[0]).append(": ").append(l[1].trim());
+        return r.toString();
+    }
+
     /** Minusculas e sem acento, para a busca achar "epico" e "Épico". */
     static String simples(String s) {
         return java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(java.util.Locale.US).trim();
@@ -251,12 +260,20 @@ final class Comando {
         return (n.isEmpty() || n.startsWith(".") ? "arquivo" + n : n) + sufixo + ext;
     }
 
+    /** Quanto da para aumentar uma imagem deste tamanho sem estourar a memoria: 4, 2 ou 0. */
+    static int vezes(int largura, int altura) {
+        long p = (long) largura * altura;
+        return p <= 1050000 ? 4 : p <= 4200000 ? 2 : 0;
+    }
+
     static String explicarArquivo(String erro, boolean mp3) {
         String t = erro.toLowerCase();
         if (t.contains("matches no streams")) return mp3 ? "Este vídeo não tem áudio." : "Nenhuma imagem ou som foi encontrado neste arquivo.";
+        if (t.contains("imagem grande")) return "Esta imagem já é grande. A função é para imagens de até 4 megapixels.";
+        if (tem(t, "failed to allocate", "outofmemory", "bad_alloc", "código 137", "código 9:")) return "O celular ficou sem memória. Feche outros apps e tente de novo.";
         if (t.contains("nao diminuiu")) return "Este vídeo já está bem comprimido e não ficaria menor. Nada foi alterado.";
         if (tem(t, "no space left", "enospc")) return "Não há espaço suficiente no celular.";
-        if (tem(t, "invalid data", "moov atom")) return "O arquivo está corrompido ou não é um vídeo.";
+        if (tem(t, "invalid data", "moov atom")) return "O arquivo está corrompido ou não é compatível.";
         if (tem(t, "permission", "filenotfound", "no such file", "no item", "não abre"))
             return "Não foi possível abrir o arquivo. Ele pode ter sido apagado ou movido.";
         return "Não foi possível processar este arquivo.";

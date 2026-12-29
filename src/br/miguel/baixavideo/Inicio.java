@@ -17,7 +17,7 @@ public class Inicio extends Base {
         TextView nome = texto("BaixaVideo", 34, R.color.texto);
         nome.setTypeface(Typeface.DEFAULT_BOLD);
         col.addView(nome, margem(36));
-        col.addView(texto("Baixe, converta e organize seus vídeos.", 16, R.color.suave), margem(2));
+        col.addView(texto("Cole, baixe, transforme.", 16, R.color.suave), margem(2));
         play = new Mascote(this);
         col.addView(play, margem(16));
 

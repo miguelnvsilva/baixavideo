@@ -1,6 +1,8 @@
 # BaixaVideo
 
-App Android de uso pessoal que baixa vídeos por link, converte vídeos em MP3 e guarda tudo num banco SQLite, com histórico, tags e estatísticas.
+**Cole, baixe, transforme.**
+
+App Android que baixa vídeo e áudio por link, corta, comprime, converte em MP3 e melhora imagens. O histórico fica num banco SQLite, com tags, categorias e estatísticas em SQL.
 
 <p>
   <img src="docs/inicio-claro.png" width="260" alt="Tela inicial no tema claro">

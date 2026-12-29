@@ -540,6 +540,26 @@ final class Historico extends SQLiteOpenHelper {
         }
     }
 
+    /** Situacao geral do banco, no formato de consultar(). */
+    List<String[]> saude() {
+        SQLiteDatabase db = getWritableDatabase();
+        List<String[]> r = new ArrayList<String[]>();
+        r.add(new String[] {"Item", "Situação"});
+        List<String[]> i = linhas(db, "PRAGMA integrity_check(1)");
+        r.add(new String[] {"Integridade", !i.isEmpty() && "ok".equals(i.get(0)[0]) ? "OK" : "Com erro"});
+        int soltas = linhas(db, "PRAGMA foreign_key_check").size();
+        r.add(new String[] {"Ligações entre tabelas", soltas == 0 ? "OK" : soltas + " com erro"});
+        File f = new File(db.getPath());
+        r.add(new String[] {"Tamanho", Comando.mb((f.length() + new File(f.getPath() + "-wal").length()) / 1048576.0)});
+        r.add(new String[] {"Versão do banco", String.valueOf(db.getVersion())});
+        List<String[]> arquivos = linhas(db, "SELECT uri FROM arquivo WHERE oculto = 0");
+        int faltam = 0;
+        for (String[] a : arquivos) if (a[0] == null || midia(Uri.parse(a[0])) == null) faltam++;
+        r.add(new String[] {"Itens na lista", String.valueOf(arquivos.size())});
+        r.add(new String[] {"Itens sem o arquivo no celular", String.valueOf(faltam)});
+        return r;
+    }
+
     /** Primeira linha: nomes das colunas. */
     List<String[]> consultar(String sql) {
         Cursor c = getWritableDatabase().rawQuery(sql, null);

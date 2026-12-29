@@ -18,7 +18,7 @@ final class Tarefa {
     volatile int estado = FILA;
     volatile double pct = -1, vel, mbAntes, mbDepois;
     volatile boolean audio, cancelar;
-    volatile String titulo, erro, detalhe, mime;
+    volatile String titulo, erro, detalhe, mime, motor;
     volatile Uri uri;
     volatile Process processo;
 

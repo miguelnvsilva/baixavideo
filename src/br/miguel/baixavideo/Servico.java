@@ -129,7 +129,7 @@ public class Servico extends Service {
             t.estado = Tarefa.PREPARANDO;
             Motor motor = new Motor(this);
             motor.preparar();
-            if (t.origem == null) versao = motor.versaoAtual();
+            if (t.origem == null) t.motor = versao = motor.versaoAtual();
             inicio = SystemClock.elapsedRealtime();
             Pacote.apagar(pasta);
             pasta.mkdirs();

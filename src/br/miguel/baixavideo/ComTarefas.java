@@ -27,7 +27,7 @@ abstract class ComTarefas extends Base {
         int estado = -1;
         TextView titulo, status;
         ProgressBar barra;
-        LinearLayout botoes, cartao;
+        LinearLayout botoes, cartao, diagnostico;
     }
 
     abstract boolean minha(Tarefa t);
@@ -103,9 +103,18 @@ abstract class ComTarefas extends Base {
         return l;
     }
 
+    private void copiarDiagnostico(Tarefa t) {
+        String formato = t.tipo != Tarefa.BAIXAR ? null : "mp3".equals(t.qualidade) ? "Áudio (MP3)" : "Vídeo, " + t.qualidade;
+        String acao = new String[] {"Baixar", "Converter em MP3", "Cortar", "Comprimir"}[t.tipo];
+        copiar("diagnóstico", Comando.diagnostico(Atualizador.instalada(this), Build.VERSION.RELEASE, Build.MANUFACTURER + " " + Build.MODEL,
+                acao, formato, t.motor, t.url, t.detalhe));
+    }
+
     private void montarBotoes(final Linha l) {
         final Tarefa t = l.t;
         l.botoes.removeAllViews();
+        if (l.diagnostico != null) l.cartao.removeView(l.diagnostico);
+        l.diagnostico = null;
         if (!t.acabou()) {
             acao(l.botoes, "Cancelar", new Runnable() { @Override public void run() { t.cancelar(); } });
         } else if (t.estado == Tarefa.PRONTO) {
@@ -130,6 +139,16 @@ abstract class ComTarefas extends Base {
                             }).setNegativeButton("Fechar", null).show();
                 }
             });
+            if (t.estado == Tarefa.ERRO && t.detalhe != null) {
+                l.diagnostico = new LinearLayout(this);
+                l.diagnostico.setOrientation(LinearLayout.VERTICAL);
+                acao(l.diagnostico, "Copiar diagnóstico", new Runnable() { @Override public void run() { copiarDiagnostico(t); } });
+                TextView nota = texto(t.url != null ? "Para enviar a quem cuida do app. Inclui o link e o modelo do celular."
+                        : "Para enviar a quem cuida do app. Inclui o modelo do celular.", 13, R.color.suave);
+                nota.setPadding(0, 0, 0, dp(8));
+                l.diagnostico.addView(nota);
+                l.cartao.addView(l.diagnostico);
+            }
         }
     }
 }

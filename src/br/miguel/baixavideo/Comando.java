@@ -198,6 +198,15 @@ final class Comando {
         return r;
     }
 
+    /** Texto que a pessoa manda para quem cuida do app. Valor null fica de fora. */
+    static String diagnostico(String app, String android, String celular, String acao, String formato, String motor, String link, String erro) {
+        StringBuilder r = new StringBuilder("Diagnóstico do BaixaVideo");
+        String[][] ls = {{"App", app}, {"Android", android}, {"Celular", celular}, {"Ação", acao}, {"Site", link == null ? null : site(link)},
+                {"Formato", formato}, {"Motor", motor}, {"Link", link}, {"Erro", erro == null ? null : erro.length() > 1500 ? erro.substring(0, 1500) + "…" : erro}};
+        for (String[] l : ls) if (l[1] != null) r.append('\n').append(l[0]).append(": ").append(l[1].trim());
+        return r.toString();
+    }
+
     /** Minusculas e sem acento, para a busca achar "epico" e "Épico". */
     static String simples(String s) {
         return java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(java.util.Locale.US).trim();

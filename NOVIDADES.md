@@ -1,8 +1,6 @@
 ## Novidades
 
-- **Figurinhas do Play no WhatsApp:** em Configurações, Figurinhas, um botão adiciona o pacote com 12.
-- **Link de som do TikTok:** o app encontra um vídeo que usa o som, de preferência o original, e baixa o áudio em MP3.
-- **Aviso certo quando o som não abre**, em vez de mandar atualizar o motor.
+- **Copiar diagnóstico:** quando algo falhar, um botão copia a versão do app, o modelo do celular, o link e o erro. É só colar para quem cuida do app. Nada é enviado sozinho.
 
 O histórico e os arquivos continuam no lugar ao atualizar.
 

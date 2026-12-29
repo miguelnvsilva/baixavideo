@@ -22,7 +22,7 @@ public class BaixarTela extends ComTarefas {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         cabecalho("Baixar");
-        col.addView(texto("Cole um ou vários links, ou use Compartilhar direto no app do vídeo.", 15, R.color.suave), margem(4));
+        col.addView(texto("Cole um ou vários links, ou use Compartilhar direto no outro app.", 15, R.color.suave), margem(4));
 
         play = new Mascote(this);
         col.addView(play, margem(12));

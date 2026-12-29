@@ -16,6 +16,8 @@ final class Tarefa {
     /** Id do arquivo no banco, quando o pedido saiu do historico; senao 0. */
     final long origemId;
     volatile int estado = FILA;
+    /** Segundos que faltam e que levou, so ao melhorar imagem. */
+    volatile double falta = -1, levou;
     volatile double pct = -1, vel, mbAntes, mbDepois;
     volatile boolean audio, cancelar;
     volatile String titulo, erro, detalhe, mime, motor;
@@ -70,13 +72,14 @@ final class Tarefa {
             case PREPARANDO: return "Preparando…";
             case FINALIZANDO: return "Finalizando…";
             case PRONTO: return economia() + (mime.startsWith("video/") ? "Salvo em Movies/BaixaVideo"
-                    : mime.startsWith("image/") ? "Salvo em Pictures/BaixaVideo" : mime.startsWith("audio/") ? "Salvo em Music/BaixaVideo" : "Salvo em Download/BaixaVideo");
+                    : mime.startsWith("image/") ? "Salvo em Pictures/BaixaVideo" + (levou > 0 ? " · levou " + Comando.demora(levou) : "") : mime.startsWith("audio/") ? "Salvo em Music/BaixaVideo" : "Salvo em Download/BaixaVideo");
             case ERRO: return erro;
             case CANCELADO: return "Cancelado";
             default:
                 String s = tipo != BAIXAR ? fazendo() : audio ? "Baixando áudio" : "Baixando";
                 if (pct >= 0) s += " " + Math.round(pct) + "%";
                 if (vel > 0) s += String.format(new java.util.Locale("pt", "BR"), " · %.1f MB/s", vel / 1048576);
+                if (falta >= 0) s += " · faltam cerca de " + Comando.demora(Math.max(5, Math.ceil(falta / 5) * 5));
                 return s;
         }
     }

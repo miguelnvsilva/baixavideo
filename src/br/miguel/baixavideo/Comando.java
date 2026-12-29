@@ -198,11 +198,18 @@ final class Comando {
         return r;
     }
 
+    /** 147 vira "2 min 27 s". */
+    static String demora(double seg) {
+        long s = Math.max(1, Math.round(seg));
+        return s < 60 ? s + " s" : s / 60 + " min" + (s % 60 == 0 ? "" : " " + s % 60 + " s");
+    }
+
     static String explicarImagem(String erro) {
         String t = erro.toLowerCase();
         if (t.contains("no space left")) return "Não há espaço suficiente no celular.";
         if (tem(t, "resolve", "no address associated", "name resolution", "timed out", "connectionerror", "unreachable", "connection aborted"))
             return "Falha de conexão. Verifique sua internet e tente de novo.";
+        if (tem(t, "blocked", "429", "captcha")) return "O site não deixou o app acessar esta página. Se o app dele tiver a opção de salvar a imagem, use por lá.";
         if (tem(t, "login", "log in", "cookies", "authentication", "authorization", "private", "401", "403")) return "Este site pede uma conta para mostrar a imagem. O app baixa apenas o que é público.";
         if (t.contains("404")) return "Link não encontrado. Confira se ele foi copiado por completo.";
         return "Nenhuma imagem encontrada neste link. Tente o link da própria publicação.";

@@ -16,7 +16,7 @@ public class MelhorarTela extends MidiaTela {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         cabecalho("Melhorar imagem");
-        col.addView(texto("Aumenta e deixa mais nítida uma imagem com qualidade ruim. Tudo é feito no celular, e a original não muda.", 15, R.color.suave), margem(4));
+        col.addView(texto("Aumenta e deixa mais nítida uma imagem com qualidade ruim. Tudo é feito no celular, e a original não muda. Imagens grandes podem levar alguns minutos.", 15, R.color.suave), margem(4));
         botaoEscolher("Escolher imagem", "image/*");
         painel = new LinearLayout(this);
         painel.setOrientation(LinearLayout.VERTICAL);

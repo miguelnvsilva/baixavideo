@@ -310,9 +310,15 @@ public class Servico extends Service {
         BufferedReader r = acompanhar(t, p);
         t.estado = Tarefa.BAIXANDO;
         t.pct = 0;
+        long comeco = SystemClock.elapsedRealtime();
         String l, ultima = "";
         while ((l = r.readLine()) != null) {
-            if (l.startsWith("P ")) { t.pct = Integer.parseInt(l.substring(2).trim()); avisar(t); }
+            if (l.startsWith("P ")) { 
+                t.pct = Integer.parseInt(l.substring(2).trim());
+                double foi = (SystemClock.elapsedRealtime() - comeco) / 1000.0;
+                if (t.pct >= 5 && t.pct < 100) t.falta = foi * (100 - t.pct) / t.pct;
+                avisar(t);
+            }
             else if (!l.trim().isEmpty()) ultima = l;
         }
         int fim = p.waitFor();
@@ -324,6 +330,7 @@ public class Servico extends Service {
         Imagem.salvar(b, saida);
         t.depois = Imagem.pedaco(b, vezes);
         t.antes = antes;
+        t.levou = (SystemClock.elapsedRealtime() - comeco) / 1000.0;
         b.recycle();
         return saida;
     }

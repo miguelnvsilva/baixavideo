@@ -198,6 +198,16 @@ final class Comando {
         return r;
     }
 
+    static String explicarImagem(String erro) {
+        String t = erro.toLowerCase();
+        if (t.contains("no space left")) return "Não há espaço suficiente no celular.";
+        if (tem(t, "resolve", "no address associated", "name resolution", "timed out", "connectionerror", "unreachable", "connection aborted"))
+            return "Falha de conexão. Verifique sua internet e tente de novo.";
+        if (tem(t, "login", "log in", "cookies", "authentication", "authorization", "private", "401", "403")) return "Este site pede uma conta para mostrar a imagem. O app baixa apenas o que é público.";
+        if (t.contains("404")) return "Link não encontrado. Confira se ele foi copiado por completo.";
+        return "Nenhuma imagem encontrada neste link. Tente o link da própria publicação.";
+    }
+
     /** Texto que a pessoa manda para quem cuida do app. Valor null fica de fora. */
     static String diagnostico(String app, String android, String celular, String acao, String formato, String motor, String link, String erro) {
         StringBuilder r = new StringBuilder("Diagnóstico do BaixaVideo");
@@ -336,7 +346,7 @@ final class Comando {
 
     static String explicar(String erro) {
         String t = erro.toLowerCase();
-        if (t.contains("unsupported url")) return "Nenhum vídeo encontrado neste link. Confira se é o link do vídeo, e não do perfil.";
+        if (t.contains("unsupported url")) return "Nenhum vídeo encontrado neste link. Se for uma foto, escolha Imagem.";
         if (t.contains("drm")) return "Este vídeo é protegido (DRM) e não pode ser baixado.";
         if (t.contains("no space left")) return "Não há espaço suficiente no celular.";
         if (tem(t, "resolve host", "no address associated", "name resolution", "timed out", "connection", "unreachable"))
@@ -344,7 +354,7 @@ final class Comando {
         if (t.contains("som do tiktok")) return "Este link é de um som, e não foi possível abrir o áudio. Abra um vídeo que use o som e copie o link do vídeo.";
         if (tem(t, "log in", "login", "sign in", "cookies", "private", "authentication"))
             return "Este vídeo exige login. O app baixa apenas vídeos públicos.";
-        if (tem(t, "no video")) return "Esta publicação não tem vídeo.";
+        if (tem(t, "no video")) return "Esta publicação não tem vídeo. Se for uma foto, escolha Imagem.";
         if (t.contains("404")) return "Link não encontrado. Confira se ele foi copiado por completo.";
         if (tem(t, "unavailable", "not available", "removed")) return "O vídeo foi removido ou não está disponível na sua região.";
         return "Não foi possível baixar. Vá em Configurações, Atualizar motor, e tente de novo.";

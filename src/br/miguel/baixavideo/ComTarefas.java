@@ -27,7 +27,7 @@ abstract class ComTarefas extends Base {
         int estado = -1;
         TextView titulo, status;
         ProgressBar barra;
-        LinearLayout botoes, cartao, diagnostico;
+        LinearLayout botoes, cartao, extra;
     }
 
     abstract boolean minha(Tarefa t);
@@ -110,7 +110,7 @@ abstract class ComTarefas extends Base {
     }
 
     private void copiarDiagnostico(Tarefa t) {
-        String formato = t.tipo != Tarefa.BAIXAR ? null : "mp3".equals(t.qualidade) ? "Áudio (MP3)" : "Vídeo, " + t.qualidade;
+        String formato = t.tipo != Tarefa.BAIXAR ? null : "mp3".equals(t.qualidade) ? "Áudio (MP3)" : "imagem".equals(t.qualidade) ? "Imagem" : "Vídeo, " + t.qualidade;
         String acao = new String[] {"Baixar", "Converter em MP3", "Cortar", "Comprimir", "Melhorar imagem"}[t.tipo];
         copiar("diagnóstico", Comando.diagnostico(Atualizador.instalada(this), Build.VERSION.RELEASE, Build.MANUFACTURER + " " + Build.MODEL,
                 acao, formato, t.motor, t.url, t.detalhe));
@@ -119,8 +119,8 @@ abstract class ComTarefas extends Base {
     private void montarBotoes(final Linha l) {
         final Tarefa t = l.t;
         l.botoes.removeAllViews();
-        if (l.diagnostico != null) l.cartao.removeView(l.diagnostico);
-        l.diagnostico = null;
+        if (l.extra != null) l.cartao.removeView(l.extra);
+        l.extra = null;
         if (!t.acabou()) {
             acao(l.botoes, "Cancelar", new Runnable() { @Override public void run() { t.cancelar(); } });
         } else if (t.estado == Tarefa.PRONTO) {
@@ -129,6 +129,13 @@ abstract class ComTarefas extends Base {
                 acao(l.botoes, "Compartilhar", new Runnable() { @Override public void run() { compartilhar(t.uri, t.mime); } });
             }
             acao(l.botoes, "Fechar", new Runnable() { @Override public void run() { Servico.TAREFAS.remove(t); desenhar(); } });
+            if (t.tipo == Tarefa.BAIXAR && t.uri != null && t.mime.startsWith("image/")) {
+                l.extra = new LinearLayout(this);
+                acao(l.extra, "Melhorar imagem", new Runnable() { @Override public void run() {
+                    startActivity(new Intent(ComTarefas.this, MelhorarTela.class).setAction(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, t.uri));
+                } });
+                l.cartao.addView(l.extra);
+            }
         } else if (t.estado == Tarefa.ERRO || t.estado == Tarefa.CANCELADO) {
             acao(l.botoes, "Tentar de novo", new Runnable() { @Override public void run() {
                 Servico.TAREFAS.remove(t);
@@ -146,14 +153,14 @@ abstract class ComTarefas extends Base {
                 }
             });
             if (t.estado == Tarefa.ERRO && t.detalhe != null) {
-                l.diagnostico = new LinearLayout(this);
-                l.diagnostico.setOrientation(LinearLayout.VERTICAL);
-                acao(l.diagnostico, "Copiar diagnóstico", new Runnable() { @Override public void run() { copiarDiagnostico(t); } });
+                l.extra = new LinearLayout(this);
+                l.extra.setOrientation(LinearLayout.VERTICAL);
+                acao(l.extra, "Copiar diagnóstico", new Runnable() { @Override public void run() { copiarDiagnostico(t); } });
                 TextView nota = texto(t.url != null ? "Para enviar a quem cuida do app. Inclui o link e o modelo do celular."
                         : "Para enviar a quem cuida do app. Inclui o modelo do celular.", 13, R.color.suave);
                 nota.setPadding(0, 0, 0, dp(8));
-                l.diagnostico.addView(nota);
-                l.cartao.addView(l.diagnostico);
+                l.extra.addView(nota);
+                l.cartao.addView(l.extra);
             }
         }
     }

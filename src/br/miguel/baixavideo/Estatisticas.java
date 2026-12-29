@@ -75,7 +75,8 @@ public class Estatisticas extends Base {
             if (colunas) Collections.sort(dados, new Comparator<String[]>() { // da maior qualidade para a menor
                 @Override public int compare(String[] x, String[] y) {
                     List<String> o = Arrays.asList(Comando.QUALIDADES);
-                    return o.indexOf(x[0]) - o.indexOf(y[0]);
+                    int a = o.indexOf(x[0]), b = o.indexOf(y[0]); // imagem nao tem qualidade: vai para o fim
+                    return (a < 0 ? 99 : a) - (b < 0 ? 99 : b);
                 }
             });
             // quantidades se somam; porcentagem e tempo medio nao, entao mostra o maior
@@ -115,7 +116,7 @@ public class Estatisticas extends Base {
 
     /** Como o valor guardado no banco aparece para a pessoa. */
     private static String nome(String s) {
-        String[][] n = {{"max", "Máxima"}, {"mp3", "MP3"}, {"audio", "Áudio"}, {"video", "Vídeo"}, {"outro", "Outro"},
+        String[][] n = {{"max", "Máxima"}, {"mp3", "MP3"}, {"audio", "Áudio"}, {"video", "Vídeo"}, {"imagem", "Imagem"}, {"outro", "Outro"},
                 {"leve", "Leve"}, {"media", "Média"}, {"forte", "Forte"}};
         for (String[] x : n) if (x[0].equals(s)) return x[1];
         return s.matches("\\d+") ? s + "p" : s;

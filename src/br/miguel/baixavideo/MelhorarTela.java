@@ -25,7 +25,7 @@ public class MelhorarTela extends MidiaTela {
     }
 
     @Override boolean minha(Tarefa t) { return t.tipo == Tarefa.MELHORAR; }
-    @Override void repetir(Tarefa t) { melhorar(t.origem, t.titulo, t.qualidade); }
+    @Override void repetir(Tarefa t) { melhorar(t.origem, t.titulo, t.origemId, t.qualidade); }
 
     @Override void escolheu(final Midia m) {
         painel.removeAllViews();
@@ -59,7 +59,7 @@ public class MelhorarTela extends MidiaTela {
             c.addView(tituloCartao(op[1]));
             c.addView(texto(op[2], 14, R.color.suave));
             c.setFocusable(true);
-            c.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View x) { melhorar(m.uri, m.nome, op[0]); } });
+            c.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View x) { melhorar(m.uri, m.nome, m.id, op[0]); } });
             painel.addView(c, margem(12));
         }
     }
@@ -69,10 +69,10 @@ public class MelhorarTela extends MidiaTela {
         try { return BitmapFactory.decodeStream(in, null, o); } finally { if (in != null) in.close(); }
     }
 
-    private void melhorar(final Uri u, final String nome, final String modelo) {
-        if (!permissoes(new Runnable() { @Override public void run() { melhorar(u, nome, modelo); } })) return;
+    private void melhorar(final Uri u, final String nome, final long id, final String modelo) {
+        if (!permissoes(new Runnable() { @Override public void run() { melhorar(u, nome, id, modelo); } })) return;
         painel.removeAllViews();
-        Servico.melhorar(this, u, nome, modelo);
+        Servico.melhorar(this, u, nome, id, modelo);
         desenhar();
     }
 }

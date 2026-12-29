@@ -105,8 +105,10 @@ abstract class Base extends Activity {
     }
 
     /** Baixar so o som? Ate a 1.11 isso era uma das qualidades. */
-    boolean soAudio() { return prefs.getBoolean("audio", "mp3".equals(prefs.getString("qual", ""))); }
-    void guardarAudio(boolean a) { prefs.edit().putBoolean("audio", a).apply(); }
+    private boolean soAudio() { return prefs.getBoolean("audio", "mp3".equals(prefs.getString("qual", ""))); }
+    /** O que baixar do link: "video", "mp3" ou "imagem". Ate a 1.14 era so video ou audio. */
+    String formato() { return prefs.getString("formato", soAudio() ? "mp3" : "video"); }
+    void guardarFormato(String f) { prefs.edit().putString("formato", f).apply(); }
 
     void guardarQualidade(int i) { prefs.edit().putString("qual", Comando.QUALIDADES[i]).apply(); }
 

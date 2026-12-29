@@ -10,6 +10,8 @@ import java.util.List;
 /** Inicio. */
 public class Inicio extends Base {
     private TextView novidade, conquistas;
+    private LinearLayout aviso;
+    private TextView qualVersao;
     private Mascote play;
 
     @Override protected void onCreate(Bundle b) {
@@ -18,10 +20,20 @@ public class Inicio extends Base {
         nome.setTypeface(Typeface.DEFAULT_BOLD);
         col.addView(nome, margem(36));
         col.addView(texto("Cole, baixe, transforme.", 16, R.color.suave), margem(2));
+        aviso = cartao();
+        aviso.setPadding(dp(16), dp(12), dp(16), dp(12));
+        aviso.setBackground(toque(fundo(R.color.cartao, R.color.destaque)));
+        aviso.setFocusable(true);
+        aviso.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { ir(AtualizarTela.class); } });
+        qualVersao = tituloCartao("");
+        aviso.addView(qualVersao);
+        aviso.addView(texto("Toque para atualizar", 14, R.color.suave));
+        aviso.setVisibility(View.GONE);
+        col.addView(aviso, margem(16));
         play = new Mascote(this);
         col.addView(play, margem(16));
 
-        LinearLayout baixar = botaoGrande(R.drawable.seta, 5, "Baixar vídeo ou áudio", "Cole um link do TikTok, Instagram, YouTube e outros", true, BaixarTela.class);
+        LinearLayout baixar = botaoGrande(R.drawable.seta, 5, "Baixar vídeo, áudio ou imagem", "Cole um link do TikTok, Instagram, YouTube e outros", true, BaixarTela.class);
         LinearLayout.LayoutParams p = margem(16);
         baixar.setMinimumHeight(dp(128));
         col.addView(baixar, p);
@@ -69,6 +81,8 @@ public class Inicio extends Base {
 
     private void mostrarVersao() {
         String atual = Atualizador.instalada(this), ultima = prefs.getString("ultima", atual);
+        aviso.setVisibility(Comando.maisNova(ultima, atual) ? View.VISIBLE : View.GONE);
+        qualVersao.setText("Versão " + ultima + " disponível");
         novidade.setText(Comando.maisNova(ultima, atual) ? "Nova versão: " + ultima + "!" : "Versão " + atual);
     }
 

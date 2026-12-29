@@ -1,5 +1,5 @@
-"""Prepara o motor: reempacota python/ffmpeg do youtubedl-android (com lista de atalhos) e monta o yt-dlp.
-uso: motor.py <clone do youtubedl-android> <pasta com yt_dlp e yt_dlp_ejs> <abi> <pasta de saida do apk>"""
+"""Prepara o motor: reempacota python/ffmpeg do youtubedl-android (com lista de atalhos) e monta o yt-dlp e o gallery-dl.
+uso: motor.py <clone do youtubedl-android> <pasta com yt_dlp, yt_dlp_ejs e gallery_dl> <abi> <pasta de saida do apk>"""
 import os, shutil, stat, sys, zipfile
 clone, pk, abi, saida = sys.argv[1:]
 lib = os.path.join(saida, "lib", abi); os.makedirs(lib, exist_ok=True)
@@ -21,5 +21,12 @@ with zipfile.ZipFile("assets/ytdlp", "w", zipfile.ZIP_DEFLATED) as z:
         for r, ds, fs in os.walk(f"{pk}/{p}"):
             ds[:] = [x for x in ds if x != "__pycache__"]
             for f in fs: c = os.path.join(r, f); z.write(c, os.path.relpath(c, pk))
+with zipfile.ZipFile("assets/imagens", "w", zipfile.ZIP_DEFLATED) as z:
+    z.write("imagens.py", "__main__.py")
+    for p in ("gallery_dl", "requests", "urllib3", "idna", "certifi", "charset_normalizer"):
+        for r, ds, fs in os.walk(f"{pk}/{p}"):
+            ds[:] = [x for x in ds if x != "__pycache__"]
+            for f in fs:
+                if not f.endswith((".so", ".pyi")): c = os.path.join(r, f); z.write(c, os.path.relpath(c, pk))
 with open(f"{pk}/yt_dlp/version.py") as v, open("assets/ytdlp.versao", "w") as s:
     s.write(next(l.split("'")[1] for l in v if l.startswith("__version__")))

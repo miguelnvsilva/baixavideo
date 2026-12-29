@@ -45,7 +45,9 @@ jobs:
           git init -q "$RUNNER_TEMP/motor"
           git -C "$RUNNER_TEMP/motor" fetch -q --depth 1 https://github.com/yausername/youtubedl-android "$MOTOR"
           git -C "$RUNNER_TEMP/motor" checkout -q FETCH_HEAD
-          pip download -q --no-deps --only-binary :all: -d "$RUNNER_TEMP/rodas" yt-dlp==2026.12.12 yt-dlp-ejs==0.9.0
+          pip download -q --no-deps --only-binary :all: -d "$RUNNER_TEMP/rodas" yt-dlp==2026.12.12 yt-dlp-ejs==0.9.0 \
+            gallery-dl==1.32.23 requests==2.34.2 urllib3==2.8.1 idna==3.22 certifi==2026.11.20
+          pip download -q --no-deps --only-binary :all: --platform any --python-version 3.12 -d "$RUNNER_TEMP/rodas" charset-normalizer==3.5.3
           for r in "$RUNNER_TEMP"/rodas/*.whl; do unzip -qo "$r" -d "$RUNNER_TEMP/pacotes"; done
 
       - name: Compilar o ampliador de imagens

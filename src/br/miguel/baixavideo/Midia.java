@@ -15,8 +15,10 @@ final class Midia {
 
     boolean audio() { return mime != null && mime.startsWith("audio/"); }
 
+    boolean imagem() { return mime != null && mime.startsWith("image/"); }
+
     String resumo() {
-        String r = audio() ? "Áudio" : "Vídeo";
+        String r = audio() ? "Áudio" : imagem() ? "Imagem" : "Vídeo";
         if (largura > 0) r += " · " + largura + "×" + altura;
         if (seg > 0) r += " · " + Comando.tempo(seg);
         if (mb > 0) r += " · " + Comando.mb(mb);
@@ -37,6 +39,17 @@ final class Midia {
                 c.close();
             }
         } catch (RuntimeException semNome) { }
+        if (m.imagem()) {
+            android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            try {
+                java.io.InputStream in = x.getContentResolver().openInputStream(u);
+                try { android.graphics.BitmapFactory.decodeStream(in, null, o); } finally { if (in != null) in.close(); }
+                m.largura = Math.max(0, o.outWidth);
+                m.altura = Math.max(0, o.outHeight);
+            } catch (Exception naoAbre) { }
+            return m;
+        }
         MediaMetadataRetriever r = new MediaMetadataRetriever();
         try {
             r.setDataSource(x, u);

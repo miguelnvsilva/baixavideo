@@ -128,7 +128,7 @@ final class Historico extends SQLiteOpenHelper {
     }
 
     static String tipo(String mime) {
-        return mime == null ? "outro" : mime.startsWith("video/") ? "video" : mime.startsWith("audio/") ? "audio" : "outro";
+        return mime == null ? "outro" : mime.startsWith("video/") ? "video" : mime.startsWith("audio/") ? "audio" : mime.startsWith("image/") ? "imagem" : "outro";
     }
 
     private static String quando(long ms) {
@@ -156,13 +156,14 @@ final class Historico extends SQLiteOpenHelper {
         db.insertOrThrow("arquivo", null, v);
     }
 
-    private static long download(SQLiteDatabase db, String link, String qualidade, String versaoYtdlp, long segundos, String erro) {
+    private static long download(SQLiteDatabase db, String link, String qualidade, String versao, long segundos, String erro) {
         String site = Comando.site(link);
         db.execSQL("INSERT OR IGNORE INTO site (nome) VALUES (?)", new Object[] {site});
-        db.execSQL("INSERT OR IGNORE INTO ferramenta (nome, versao) VALUES ('yt-dlp', ?)", new Object[] {versaoYtdlp});
+        String ferramenta = "imagem".equals(qualidade) ? "gallery-dl" : "yt-dlp";
+        db.execSQL("INSERT OR IGNORE INTO ferramenta (nome, versao) VALUES (?, ?)", new Object[] {ferramenta, versao});
         ContentValues v = new ContentValues();
         v.put("site_id", numero(db, "SELECT id FROM site WHERE nome = ?", site));
-        v.put("ferramenta_id", numero(db, "SELECT id FROM ferramenta WHERE nome = 'yt-dlp' AND versao = ?", versaoYtdlp));
+        v.put("ferramenta_id", numero(db, "SELECT id FROM ferramenta WHERE nome = ? AND versao = ?", ferramenta, versao));
         v.put("link", link);
         v.put("data_hora", quando(System.currentTimeMillis()));
         v.put("qualidade", qualidade);
@@ -182,6 +183,21 @@ final class Historico extends SQLiteOpenHelper {
         try {
             long d = download(db, link, qualidade, versaoYtdlp, segundos, null);
             arquivo(db, d, nome, tipo(mime), bytes, 0, System.currentTimeMillis(), uri == null ? null : uri.toString());
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+        versao++;
+    }
+
+    /** Um link pode trazer varias imagens: e um download so, com varios arquivos. Cada item: {nome, mime, Uri, bytes}. */
+    void baixouImagens(String link, String versaoMotor, long segundos, List<Object[]> imagens) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            long d = download(db, link, "imagem", versaoMotor, segundos, null);
+            for (Object[] i : imagens)
+                arquivo(db, d, (String) i[0], tipo((String) i[1]), (Long) i[3], 0, System.currentTimeMillis(), i[2] == null ? null : i[2].toString());
             db.setTransactionSuccessful();
         } finally {
             db.endTransaction();
@@ -477,11 +493,12 @@ final class Historico extends SQLiteOpenHelper {
             c.close();
         }
         if (perdidos.isEmpty()) return;
-        List<Object[]> videos = pasta(MediaStore.Video.Media.EXTERNAL_CONTENT_URI), audios = pasta(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI);
+        List<Object[]> videos = pasta(MediaStore.Video.Media.EXTERNAL_CONTENT_URI), audios = pasta(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI),
+                imagens = pasta(MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
         for (Object[] p : perdidos) {
             String melhor = null;
             int pontos = 0;
-            for (Object[] m : "video".equals(p[2]) ? videos : "audio".equals(p[2]) ? audios : new ArrayList<Object[]>()) {
+            for (Object[] m : "video".equals(p[2]) ? videos : "audio".equals(p[2]) ? audios : "imagem".equals(p[2]) ? imagens : new ArrayList<Object[]>()) {
                 int n = Comando.pontos((String) m[0], (Long) m[1], (String) p[1], (Double) p[3]);
                 if (n > pontos && !usados.contains(m[2])) { pontos = n; melhor = (String) m[2]; }
             }

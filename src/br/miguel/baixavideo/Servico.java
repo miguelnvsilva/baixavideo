@@ -43,8 +43,8 @@ public class Servico extends Service {
     }
 
     /** modelo: "foto" ou "desenho". */
-    static void melhorar(Context c, Uri origem, String nome, String modelo) {
-        pedir(c, new Tarefa(++ultimoId, Tarefa.MELHORAR, origem, nome, 0, modelo, 0, 0));
+    static void melhorar(Context c, Uri origem, String nome, long origemId, String modelo) {
+        pedir(c, new Tarefa(++ultimoId, Tarefa.MELHORAR, origem, nome, origemId, modelo, 0, 0));
     }
 
     private static void pedir(Context c, Tarefa t) {
@@ -138,6 +138,24 @@ public class Servico extends Service {
             inicio = SystemClock.elapsedRealtime();
             Pacote.apagar(pasta);
             pasta.mkdirs();
+            if (t.origem == null && "imagem".equals(t.qualidade)) {
+                t.motor = versao = "?"; // o proprio programa diz a versao dele
+                List<File> fs = imagens(t, motor, pasta);
+                if (t.cancelar) { t.estado = Tarefa.CANCELADO; return; }
+                versao = t.motor;
+                t.estado = Tarefa.FINALIZANDO;
+                List<Object[]> salvas = new ArrayList<Object[]>();
+                for (File f : fs) {
+                    String m = Galeria.mime(f.getName()), n = f.getName();
+                    salvas.add(new Object[] {n.substring(0, n.lastIndexOf('.')), m, Galeria.salvar(this, f, m), f.length()});
+                }
+                t.mime = (String) salvas.get(0)[1];
+                t.uri = (Uri) salvas.get(0)[2];
+                t.titulo = salvas.get(0)[0] + (salvas.size() == 1 ? "" : " e mais " + (salvas.size() - 1));
+                Historico.de(this).baixouImagens(t.url, versao, segundos(inicio), salvas);
+                t.estado = Tarefa.PRONTO;
+                return;
+            }
             File pronto = t.origem != null ? editar(t, motor, pasta) : baixar(t, motor, pasta);
             if (t.cancelar) { t.estado = Tarefa.CANCELADO; return; }
             t.estado = Tarefa.FINALIZANDO;
@@ -146,7 +164,6 @@ public class Servico extends Service {
             long tamanho = pronto.length();
             t.uri = Galeria.salvar(this, pronto, t.mime);
             t.titulo = nome.substring(0, nome.lastIndexOf('.'));
-            if (t.tipo == Tarefa.MELHORAR) { t.estado = Tarefa.PRONTO; return; } // o historico e so de video e audio
             if (t.origem != null) Historico.de(this).converteu(t.origemId, t.titulo, t.mime, t.uri, tamanho,
                     t.tipo == Tarefa.COMPRIMIR ? t.qualidade : null, t.mbAntes);
             else Historico.de(this).baixou(t.url, t.qualidade, versao, segundos(inicio), t.titulo, t.mime, t.uri, tamanho);
@@ -154,7 +171,8 @@ public class Servico extends Service {
         } catch (Throwable e) {
             if (t.cancelar) { t.estado = Tarefa.CANCELADO; return; }
             t.detalhe = String.valueOf(e.getMessage() != null ? e.getMessage() : e);
-            t.erro = t.origem != null ? Comando.explicarArquivo(t.detalhe, t.tipo == Tarefa.MP3) : Comando.explicar(t.detalhe);
+            t.erro = t.origem != null ? Comando.explicarArquivo(t.detalhe, t.tipo == Tarefa.MP3) : "imagem".equals(t.qualidade) ? Comando.explicarImagem(t.detalhe) : Comando.explicar(t.detalhe);
+            if (versao != null && t.motor != null) versao = t.motor;
             if (versao != null && t.uri == null) {
                 try { Historico.de(this).falhou(t.url, t.qualidade, versao, segundos(inicio), t.detalhe); }
                 catch (RuntimeException semBanco) { }
@@ -213,7 +231,26 @@ public class Servico extends Service {
         return pronto;
     }
 
-    /** Converter, cortar ou comprimir. */
+    private List<File> imagens(Tarefa t, Motor motor, File pasta) throws Exception {
+        t.estado = Tarefa.BAIXANDO;
+        avisar(t);
+        Process p = motor.imagens(t.url, pasta);
+        BufferedReader r = acompanhar(t, p);
+        String l, erro = "";
+        while ((l = r.readLine()) != null) {
+            if (l.startsWith("VERSAO ")) t.motor = l.substring(7).trim();
+            else if (l.startsWith("ERROR:") || l.contains("[error]") || l.startsWith("gallery-dl:")) erro += l + "\n";
+        }
+        p.waitFor();
+        List<File> r2 = new ArrayList<File>();
+        File[] fs = pasta.listFiles();
+        if (fs != null) for (File f : fs) if (f.length() > 0 && Galeria.mime(f.getName()).startsWith("image/")) r2.add(f);
+        java.util.Collections.sort(r2);
+        if (r2.isEmpty() && !t.cancelar) throw new IOException(erro.isEmpty() ? "nenhuma imagem" : erro.trim());
+        return r2;
+    }
+
+    /** Converter, cortar, comprimir ou melhorar. */
     private File editar(Tarefa t, Motor motor, File pasta) throws Exception {
         // o ffmpeg precisa de um arquivo de verdade: copia para a pasta temporaria do app
         File entrada = new File(pasta, "entrada"), saida;

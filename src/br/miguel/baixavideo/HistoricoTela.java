@@ -82,7 +82,7 @@ public class HistoricoTela extends Base {
                         }).setNegativeButton("Cancelar", null).show();
             }
         });
-        l.addView(texto("Os vídeos continuam no celular.", 14, R.color.suave), margem(12));
+        l.addView(texto("Os arquivos continuam no celular.", 14, R.color.suave), margem(12));
         d.show();
     }
 
@@ -117,7 +117,7 @@ public class HistoricoTela extends Base {
             c.addView(tituloCartao(i.nome));
             c.setFocusable(true);
             c.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { informacoes(i); } });
-            String tipo = i.video() ? "Vídeo" : "audio".equals(i.tipo) ? "Áudio" : "Arquivo";
+            String tipo = i.video() ? "Vídeo" : "audio".equals(i.tipo) ? "Áudio" : "imagem".equals(i.tipo) ? "Imagem" : "Arquivo";
             c.addView(texto(tipo + String.format(BR, " · %.1f MB · ", i.mb) + dataBr(i.data), 14, R.color.suave));
             if (i.categoria != null) c.addView(texto(i.categoria, 14, R.color.grafico));
             if (!i.tags.isEmpty()) c.addView(texto("Tags: " + i.tags, 14, R.color.destaque));
@@ -168,12 +168,13 @@ public class HistoricoTela extends Base {
     }
 
     private void menu(final Historico.Item i) {
-        final String info = "Informações", mp3 = "Converter em MP3", cortar = "Cortar", comprimir = "Comprimir", link = "Copiar link", tags = "Editar tags", tirar = "Tirar da lista", apagar = "Apagar arquivo";
+        final String info = "Informações", mp3 = "Converter em MP3", cortar = "Cortar", comprimir = "Comprimir", melhorar = "Melhorar imagem", link = "Copiar link", tags = "Editar tags", tirar = "Tirar da lista", apagar = "Apagar arquivo";
         final List<String> op = new ArrayList<String>();
         op.add(info);
         if (i.video()) op.add(mp3);
         if (i.video() || "audio".equals(i.tipo)) op.add(cortar);
         if (i.video()) op.add(comprimir);
+        if ("imagem".equals(i.tipo)) op.add(melhorar);
         op.add(tags);
         if (i.link != null) op.add(link);
         op.add(tirar);
@@ -181,8 +182,8 @@ public class HistoricoTela extends Base {
         new AlertDialog.Builder(this).setItems(op.toArray(new String[0]), new DialogInterface.OnClickListener() {
             @Override public void onClick(DialogInterface d, int w) {
                 String s = op.get(w);
-                if (s.equals(mp3) || s.equals(cortar) || s.equals(comprimir)) {
-                    Class<?> tela = s.equals(mp3) ? ConverterTela.class : s.equals(cortar) ? CortarTela.class : ComprimirTela.class;
+                if (s.equals(mp3) || s.equals(cortar) || s.equals(comprimir) || s.equals(melhorar)) {
+                    Class<?> tela = s.equals(mp3) ? ConverterTela.class : s.equals(cortar) ? CortarTela.class : s.equals(melhorar) ? MelhorarTela.class : ComprimirTela.class;
                     if (existe(i)) startActivity(new Intent(HistoricoTela.this, tela).setAction(Intent.ACTION_SEND)
                             .setPackage(getPackageName()).putExtra(Intent.EXTRA_STREAM, i.uri).putExtra(MidiaTela.ORIGEM, i.id));
                 } else if (s.equals(info)) {
@@ -207,7 +208,7 @@ public class HistoricoTela extends Base {
 
     private String mime(Historico.Item i) {
         String m = i.uri == null ? null : getContentResolver().getType(i.uri);
-        return m != null ? m : i.video() ? "video/*" : "audio".equals(i.tipo) ? "audio/*" : "*/*";
+        return m != null ? m : i.video() ? "video/*" : "audio".equals(i.tipo) ? "audio/*" : "imagem".equals(i.tipo) ? "image/*" : "*/*";
     }
 
     private void editarTags(final Historico.Item i) {

@@ -56,10 +56,13 @@ public class InfoTela extends Base {
         cat.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { escolherCategoria(); } });
         col.addView(cat, margem(6));
         mostrarCategoria();
+        int antes = col.getChildCount();
         titulo = campo("Título", "");
         artista = campo("Artista ou autor", "");
         album = campo("Álbum", "");
         col.addView(texto("Título, artista e álbum ficam dentro do arquivo. Tocadores de música usam esses dados.", 13, R.color.suave), margem(8));
+        String mime = getContentResolver().getType(uri);
+        if (mime != null && mime.startsWith("image/")) for (int c = antes; c < col.getChildCount(); c++) col.getChildAt(c).setVisibility(View.GONE);
 
         salvar = botao("Salvar", true);
         salvar.setEnabled(false);
@@ -104,7 +107,15 @@ public class InfoTela extends Base {
             @Override public void run() {
                 final Midia m = Midia.ler(getApplicationContext(), u);
                 Bitmap g = null;
-                if (!m.audio()) {
+                if (m.imagem()) {
+                    try {
+                        android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+                        o.inSampleSize = 1;
+                        while (Math.max(m.largura, m.altura) / o.inSampleSize > 1200) o.inSampleSize *= 2;
+                        InputStream in = getContentResolver().openInputStream(u);
+                        try { g = android.graphics.BitmapFactory.decodeStream(in, null, o); } finally { if (in != null) in.close(); }
+                    } catch (Exception semCapa) { }
+                } else if (!m.audio()) {
                     MediaMetadataRetriever r = new MediaMetadataRetriever();
                     try {
                         r.setDataSource(getApplicationContext(), u);

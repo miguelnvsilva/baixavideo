@@ -25,8 +25,8 @@ final class Galeria {
         if (e.equals("mov")) return "video/quicktime";
         if (e.equals("mp3")) return "audio/mpeg";
         if (e.equals("m4a")) return "audio/mp4";
-        if (e.equals("jpg")) return "image/jpeg";
-        if (e.equals("png")) return "image/png";
+        if (e.equals("jpg") || e.equals("jpeg")) return "image/jpeg";
+        for (String i : new String[] {"png", "webp", "gif", "heic", "avif"}) if (e.equals(i)) return "image/" + i;
         return "application/octet-stream";
     }
 

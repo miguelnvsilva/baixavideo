@@ -2,7 +2,7 @@
 
 **Cole, baixe, transforme.**
 
-App Android que baixa vídeo e áudio por link, corta, comprime, converte em MP3 e melhora imagens. O histórico fica num banco SQLite, com tags, categorias e estatísticas em SQL.
+App Android que baixa vídeo, áudio e imagem por link, corta, comprime, converte em MP3 e melhora imagens. O histórico fica num banco SQLite, com tags, categorias e estatísticas em SQL.
 
 <p>
   <img src="docs/inicio-claro.png" width="260" alt="Tela inicial no tema claro">
@@ -16,6 +16,7 @@ App Android que baixa vídeo e áudio por link, corta, comprime, converte em MP3
 - Baixa vídeos por link, também pelo menu Compartilhar
 - Aceita vários links de uma vez e avisa quando um vídeo já foi baixado
 - Baixa só o áudio, em MP3, até de link de som do TikTok
+- Baixa imagens por link, na maior qualidade que o site mostrar
 - Leva as figurinhas do mascote para o WhatsApp
 - Converte em MP3 vídeos e áudios do celular, inclusive os do WhatsApp
 - Corta um trecho de vídeo ou áudio, vendo antes
@@ -84,7 +85,7 @@ Consultas: [`assets/consultas.sql`](assets/consultas.sql). O app roda essas mesm
 
 ## Tecnologias
 
-SQLite, SQL, Java (Android), [yt-dlp](https://github.com/yt-dlp/yt-dlp), ffmpeg, [ncnn](https://github.com/Tencent/ncnn) com os modelos do [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) (BSD-3) e [youtubedl-android](https://github.com/yausername/youtubedl-android).
+SQLite, SQL, Java (Android), [yt-dlp](https://github.com/yt-dlp/yt-dlp), [gallery-dl](https://github.com/mikf/gallery-dl) (GPL-2.0, executado à parte), ffmpeg, [ncnn](https://github.com/Tencent/ncnn) com os modelos do [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) (BSD-3) e [youtubedl-android](https://github.com/yausername/youtubedl-android).
 
 Publicação automática com [GitHub Actions](.github/workflows/release.yml): a cada versão nova, o workflow monta o APK, confere a assinatura e cria a Release.
 

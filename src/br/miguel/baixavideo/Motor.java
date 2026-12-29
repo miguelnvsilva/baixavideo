@@ -15,7 +15,7 @@ final class Motor {
     private static final String OFICIAL = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/";
 
     private final Context ctx;
-    private final File base, python, ffmpeg, ytdlp, bin;
+    private final File base, python, ffmpeg, ytdlp, imagens, bin;
 
     Motor(Context c) {
         ctx = c.getApplicationContext();
@@ -23,6 +23,7 @@ final class Motor {
         python = new File(base, "python");
         ffmpeg = new File(base, "ffmpeg");
         ytdlp = new File(base, "yt-dlp");
+        imagens = new File(base, "imagens");
         bin = new File(ctx.getApplicationInfo().nativeLibraryDir);
     }
 
@@ -45,6 +46,7 @@ final class Motor {
         Pacote.extrair(new File(bin, "libpython.zip.so"), python, lig);
         Pacote.extrair(new File(bin, "libffmpeg.zip.so"), ffmpeg, lig);
         if (!guardado.exists() || !guardado.renameTo(ytdlp)) Pacote.copiar(ctx.getAssets().open("ytdlp"), new FileOutputStream(ytdlp));
+        Pacote.copiar(ctx.getAssets().open("imagens"), new FileOutputStream(imagens));
         if (!ok.createNewFile()) throw new IOException("nao consegui preparar o motor");
     }
 
@@ -100,6 +102,13 @@ final class Motor {
         return iniciar(ytdlp, Comando.args(url, qualidade, pasta.getPath(),
                 new File(ctx.getCacheDir(), "yt-dlp").getPath(),
                 new File(bin, "libffmpeg.so").getPath(), new File(bin, "libqjs.so").getPath()));
+    }
+
+    /** Baixa ate 20 imagens do link, com o gallery-dl (imagens.py). */
+    Process imagens(String url, File pasta) throws IOException {
+        List<String> args = new ArrayList<String>();
+        for (String a : new String[] {pasta.getPath(), "20", url}) args.add(a);
+        return iniciar(imagens, args);
     }
 
     /** Versao do yt-dlp em uso. Fica guardada, porque perguntar ao programa demora. */

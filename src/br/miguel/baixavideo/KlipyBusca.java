@@ -41,10 +41,10 @@ final class KlipyBusca {
 
     void abrir() {
         chave = tela.prefs.getString("klipy", "");
-        if (chave.isEmpty()) pedirChave(); else montar();
+        if (chave.isEmpty()) pedirChave(""); else montar();
     }
 
-    private void pedirChave() {
+    private void pedirChave(String motivo) {
         final EditText e = new EditText(tela);
         e.setHint("Chave da API");
         e.setSingleLine(true);
@@ -52,9 +52,9 @@ final class KlipyBusca {
         FrameLayout f = new FrameLayout(tela);
         f.setPadding(tela.dp(20), 0, tela.dp(20), 0);
         f.addView(e);
-        new AlertDialog.Builder(tela).setTitle("Chave do KLIPY").setMessage("A busca precisa de uma chave, que é grátis. Crie em partner.klipy.com, na parte API Keys, e cole aqui.").setView(f)
+        new AlertDialog.Builder(tela).setTitle("Chave do KLIPY").setMessage(motivo + "A busca precisa de uma chave, que é grátis. Crie em partner.klipy.com, na parte API Keys, e use o botão de copiar de lá: a chave costuma ser comprida.").setView(f)
                 .setPositiveButton("Usar", new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) {
-                    chave = e.getText().toString().trim();
+                    chave = Klipy.limparChave(e.getText().toString());
                     if (chave.isEmpty()) return;
                     tela.prefs.edit().putString("klipy", chave).apply();
                     montar();
@@ -110,6 +110,11 @@ final class KlipyBusca {
             }
         });
         l.addView(g, new LinearLayout.LayoutParams(-1, 0, 1));
+        Button trocar = tela.botao("Trocar chave", false);
+        trocar.setBackground(null);
+        trocar.setTextSize(14);
+        trocar.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { trocarChave(""); } });
+        l.addView(trocar, new LinearLayout.LayoutParams(-1, tela.dp(48)));
         TextView marca = tela.texto("Powered by KLIPY", 13, R.color.suave);
         marca.setGravity(Gravity.CENTER);
         marca.setPadding(0, tela.dp(8), 0, tela.dp(8));
@@ -125,6 +130,13 @@ final class KlipyBusca {
         } });
         janela.show();
         recomecar();
+    }
+
+    /** A chave antiga so sai quando a nova entra, a nao ser que o KLIPY tenha recusado. */
+    private void trocarChave(String motivo) {
+        if (!motivo.isEmpty()) tela.prefs.edit().remove("klipy").apply();
+        janela.dismiss();
+        new KlipyBusca(tela, escolheu).pedirChave(motivo);
     }
 
     private Button aba(String nome, final String t, LinearLayout onde) {
@@ -166,7 +178,7 @@ final class KlipyBusca {
                 if (veio == null) {
                     temMais = false;
                     dizer(falha);
-                    if (falha.contains("chave")) { tela.prefs.edit().remove("klipy").apply(); janela.dismiss(); tela.aviso(falha); }
+                    if (falha.contains("chave")) trocarChave(falha + "\n\n");
                     return;
                 }
                 pagina = qual;

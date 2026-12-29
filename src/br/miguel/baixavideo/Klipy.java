@@ -71,6 +71,7 @@ final class Klipy {
             int r = c.getResponseCode();
             if (r == 429) throw new IOException("Muitas buscas nesta hora. Tente de novo mais tarde.");
             if (r == 401 || r == 403) throw new IOException("O KLIPY não aceitou a chave.");
+            if (r == 404 && url.startsWith(BASE) && chaveErrada(c.getErrorStream())) throw new IOException("O KLIPY não aceitou a chave.");
             if (r != 200) throw new IOException("O KLIPY respondeu " + r + ".");
             InputStream in = c.getInputStream();
             ByteArrayOutputStream o = new ByteArrayOutputStream();
@@ -81,6 +82,22 @@ final class Klipy {
             }
             return o.toByteArray();
         } finally { c.disconnect(); }
+    }
+
+    /** Com a chave errada o KLIPY responde 404 e explica no texto. */
+    private static boolean chaveErrada(InputStream in) throws IOException {
+        if (in == null) return false;
+        byte[] b = new byte[2048];
+        int n = 0;
+        try { for (int m; n < b.length && (m = in.read(b, n, b.length - n)) > 0; ) n += m; } finally { in.close(); }
+        return new String(b, 0, n, "UTF-8").toLowerCase(java.util.Locale.US).contains("api key");
+    }
+
+    /** Tira espacos e quebras de linha. Se colaram o endereco inteiro, fica so com a chave. */
+    static String limparChave(String s) {
+        s = s.replaceAll("\\s", "");
+        int i = s.indexOf("/api/v1/");
+        return i < 0 ? s : s.substring(i + 8).replaceAll("[/?].*", "");
     }
 
     /** O KLIPY pede para saber qual figurinha foi usada. */

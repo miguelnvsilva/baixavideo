@@ -64,6 +64,22 @@ final class Motor {
         return rodar(cmd);
     }
 
+    /** modelo: "foto" ou "desenho", em assets/ampliador. Os arquivos tem os pontos da imagem, sem compressao. */
+    Process ampliar(String modelo, File de, int largura, int altura, int vezes, File para) throws IOException {
+        List<String> cmd = new ArrayList<String>();
+        cmd.add(new File(bin, "libampliador.so").getPath());
+        for (String fim : new String[] {".param", ".bin"}) {
+            File f = new File(base, modelo + fim), novo = new File(base, "modelo.novo");
+            if (!f.exists()) {
+                Pacote.copiar(ctx.getAssets().open("ampliador/" + modelo + fim), new FileOutputStream(novo));
+                if (!novo.renameTo(f)) throw new IOException("nao consegui preparar o modelo");
+            }
+            cmd.add(f.getPath());
+        }
+        for (Object o : new Object[] {de, largura, altura, vezes, para}) cmd.add(String.valueOf(o));
+        return rodar(cmd);
+    }
+
     private Process rodar(List<String> cmd) throws IOException {
         ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true);
         Map<String, String> env = pb.environment();

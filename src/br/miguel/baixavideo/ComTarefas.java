@@ -77,6 +77,12 @@ abstract class ComTarefas extends Base {
             l.barra.setVisibility(l.t.acabou() ? View.GONE : View.VISIBLE);
             l.status.setTextColor(getColor(e == Tarefa.ERRO ? R.color.erro : R.color.suave));
             if (acabavel) montarBotoes(l);
+            if (e == Tarefa.PRONTO && l.t.depois != null) {
+                LinearLayout.LayoutParams p = margem(10);
+                p.bottomMargin = dp(4);
+                l.cartao.addView(new Comparar(this, l.t.antes, l.t.depois), l.cartao.indexOfChild(l.botoes), p);
+                l.cartao.addView(texto("Arraste para comparar. É um pedaço ampliado da imagem.", 13, R.color.suave), l.cartao.indexOfChild(l.botoes));
+            }
             if (e == Tarefa.PRONTO && l.t.tipo == Tarefa.COMPRIMIR) {
                 Grafico g = new Grafico(this, Grafico.BARRAS, new String[] {"Antes", "Depois"}, new double[] {l.t.mbAntes, l.t.mbDepois},
                         new String[] {Comando.mb(l.t.mbAntes), Comando.mb(l.t.mbDepois)}, 1);
@@ -105,7 +111,7 @@ abstract class ComTarefas extends Base {
 
     private void copiarDiagnostico(Tarefa t) {
         String formato = t.tipo != Tarefa.BAIXAR ? null : "mp3".equals(t.qualidade) ? "Áudio (MP3)" : "Vídeo, " + t.qualidade;
-        String acao = new String[] {"Baixar", "Converter em MP3", "Cortar", "Comprimir"}[t.tipo];
+        String acao = new String[] {"Baixar", "Converter em MP3", "Cortar", "Comprimir", "Melhorar imagem"}[t.tipo];
         copiar("diagnóstico", Comando.diagnostico(Atualizador.instalada(this), Build.VERSION.RELEASE, Build.MANUFACTURER + " " + Build.MODEL,
                 acao, formato, t.motor, t.url, t.detalhe));
     }

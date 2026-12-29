@@ -42,6 +42,11 @@ public class Servico extends Service {
         pedir(c, new Tarefa(++ultimoId, Tarefa.COMPRIMIR, origem, nome, origemId, nivel, 0, 0));
     }
 
+    /** modelo: "foto" ou "desenho". */
+    static void melhorar(Context c, Uri origem, String nome, String modelo) {
+        pedir(c, new Tarefa(++ultimoId, Tarefa.MELHORAR, origem, nome, 0, modelo, 0, 0));
+    }
+
     private static void pedir(Context c, Tarefa t) {
         TAREFAS.add(0, t);
         c.startService(new Intent(c, Servico.class).putExtra("id", t.id));
@@ -54,7 +59,7 @@ public class Servico extends Service {
     }
 
     private Notification.Builder notificacao(Tarefa t, String titulo, String texto) {
-        return notificacao(new Class<?>[] {BaixarTela.class, ConverterTela.class, CortarTela.class, ComprimirTela.class}[t.tipo], titulo, texto);
+        return notificacao(new Class<?>[] {BaixarTela.class, ConverterTela.class, CortarTela.class, ComprimirTela.class, MelhorarTela.class}[t.tipo], titulo, texto);
     }
 
     private Notification.Builder notificacao(Class<?> abre, String titulo, String texto) { return montar(this, new Intent(this, abre), titulo, texto); }
@@ -141,6 +146,7 @@ public class Servico extends Service {
             long tamanho = pronto.length();
             t.uri = Galeria.salvar(this, pronto, t.mime);
             t.titulo = nome.substring(0, nome.lastIndexOf('.'));
+            if (t.tipo == Tarefa.MELHORAR) { t.estado = Tarefa.PRONTO; return; } // o historico e so de video e audio
             if (t.origem != null) Historico.de(this).converteu(t.origemId, t.titulo, t.mime, t.uri, tamanho,
                     t.tipo == Tarefa.COMPRIMIR ? t.qualidade : null, t.mbAntes);
             else Historico.de(this).baixou(t.url, t.qualidade, versao, segundos(inicio), t.titulo, t.mime, t.uri, tamanho);
@@ -228,6 +234,7 @@ public class Servico extends Service {
         }
         if (t.cancelar) return null;
         t.mbAntes = entrada.length() / 1048576.0;
+        if (t.tipo == Tarefa.MELHORAR) return melhorar(t, motor, entrada, pasta);
         Process p = motor.ffmpeg(t.tipo == Tarefa.MP3 ? Comando.argsMp3(entrada.getPath(), saida.getPath())
                 : t.tipo == Tarefa.CORTAR ? Comando.argsCortar(entrada.getPath(), saida.getPath(), t.ini, t.fim, som)
                 : Comando.argsComprimir(entrada.getPath(), saida.getPath(), t.qualidade));
@@ -251,6 +258,36 @@ public class Servico extends Service {
         if (p.waitFor() != 0 || saida.length() == 0) throw new IOException(fim.toString().trim());
         t.mbDepois = saida.length() / 1048576.0;
         if (t.tipo == Tarefa.COMPRIMIR && t.mbDepois > t.mbAntes * 0.97) throw new IOException("nao diminuiu: de " + entrada.length() + " para " + saida.length() + " bytes");
+        return saida;
+    }
+
+    private File melhorar(Tarefa t, Motor motor, File entrada, File pasta) throws Exception {
+        android.graphics.Bitmap b = Imagem.abrir(entrada);
+        int w = b.getWidth(), h = b.getHeight(), vezes = Comando.vezes(w, h);
+        boolean transparente = b.hasAlpha();
+        android.graphics.Bitmap antes = Imagem.pedaco(b, 1);
+        File de = new File(pasta, "de"), para = new File(pasta, "para");
+        Imagem.gravarPontos(b, de);
+        b.recycle();
+        Process p = motor.ampliar(t.qualidade, de, w, h, vezes, para);
+        BufferedReader r = acompanhar(t, p);
+        t.estado = Tarefa.BAIXANDO;
+        t.pct = 0;
+        String l, ultima = "";
+        while ((l = r.readLine()) != null) {
+            if (l.startsWith("P ")) { t.pct = Integer.parseInt(l.substring(2).trim()); avisar(t); }
+            else if (!l.trim().isEmpty()) ultima = l;
+        }
+        int fim = p.waitFor();
+        if (t.cancelar) return null;
+        if (fim != 0) throw new IOException("ampliador, código " + fim + ": " + ultima);
+        t.estado = Tarefa.FINALIZANDO;
+        b = Imagem.lerPontos(para, w * vezes, h * vezes, transparente);
+        File saida = new File(pasta, Comando.nomeSaida(t.titulo, " (melhorada)", transparente ? ".png" : ".jpg"));
+        Imagem.salvar(b, saida);
+        t.depois = Imagem.pedaco(b, vezes);
+        t.antes = antes;
+        b.recycle();
         return saida;
     }
 

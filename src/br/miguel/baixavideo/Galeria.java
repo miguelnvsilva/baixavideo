@@ -25,6 +25,8 @@ final class Galeria {
         if (e.equals("mov")) return "video/quicktime";
         if (e.equals("mp3")) return "audio/mpeg";
         if (e.equals("m4a")) return "audio/mp4";
+        if (e.equals("jpg")) return "image/jpeg";
+        if (e.equals("png")) return "image/png";
         return "application/octet-stream";
     }
 
@@ -58,11 +60,11 @@ final class Galeria {
     }
 
     static Uri salvar(Context c, File f, String mime) throws Exception {
-        boolean video = mime.startsWith("video/"), audio = mime.startsWith("audio/");
-        String pasta = video ? "Movies" : audio ? "Music" : "Download";
+        boolean video = mime.startsWith("video/"), audio = mime.startsWith("audio/"), imagem = mime.startsWith("image/");
+        String pasta = video ? "Movies" : audio ? "Music" : imagem ? "Pictures" : "Download";
         if (Build.VERSION.SDK_INT >= 29) {
             Uri colecao = Uri.parse("content://media/external_primary/"
-                    + (video ? "video/media" : audio ? "audio/media" : "downloads"));
+                    + (video ? "video/media" : audio ? "audio/media" : imagem ? "images/media" : "downloads"));
             ContentResolver r = c.getContentResolver();
             ContentValues v = new ContentValues();
             v.put("_display_name", f.getName());

@@ -3,3 +3,5 @@ build/
 assets/ytdlp
 *.apk
 assets/ytdlp.versao
+libampliador.so
+native/build/

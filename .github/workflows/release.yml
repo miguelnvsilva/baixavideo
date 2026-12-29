@@ -48,6 +48,12 @@ jobs:
           pip download -q --no-deps --only-binary :all: -d "$RUNNER_TEMP/rodas" yt-dlp==2026.12.12 yt-dlp-ejs==0.9.0
           for r in "$RUNNER_TEMP"/rodas/*.whl; do unzip -qo "$r" -d "$RUNNER_TEMP/pacotes"; done
 
+      - name: Compilar o ampliador de imagens
+        if: steps.versao.outputs.nova == 'sim'
+        run: |
+          ./native/compilar.sh "${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
+          file libampliador.so | grep "ARM aarch64"
+
       - name: Montar e assinar o APK
         if: steps.versao.outputs.nova == 'sim'
         env:
@@ -64,6 +70,7 @@ jobs:
         if: steps.versao.outputs.nova == 'sim'
         run: |
           zipalign -c -p 4 BaixaVideo.apk
+          unzip -l BaixaVideo.apk | grep lib/arm64-v8a/libampliador.so
           # com outra chave o celular recusaria a atualização
           apksigner verify --print-certs BaixaVideo.apk | grep -q "SHA-256 digest: $ASSINATURA"
           aapt dump badging BaixaVideo.apk | grep "versionName='${{ steps.versao.outputs.v }}'"
